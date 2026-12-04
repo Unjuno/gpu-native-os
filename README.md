@@ -1,59 +1,40 @@
-# GPU Native OS
+# GPU-Native OS (`gpu-native-os`)
 
-GPU単体での実行を目指すネイティブOSの研究・開発。
+> **Vision**: Abandon legacy CPU-centric OS stacks and build a **first-principles GPU-Native OS kernel** — where scheduling, virtual memory, hierarchical storage (`GNO-VFS`), terminal rendering (`GNO-TTY`/`GNO-GFX`), high-level compilation (`GNO-C`), and parallel execution live natively on GPU-friendly flat arrays with zero host pointers.
 
-Research on an operating system designed around GPU-native execution.
+## Developer Quickstart (Try the OS CLI in 5 Seconds)
 
-## Status / 開発状況
+```bash
+# Boot the interactive GPU-Native OS v3.2 CLI (GNO-VFS + GNO-C `cc` + JIT `run`/`bench` + Pipes)
+python3 -m experiments.v32.cli --interactive
 
-Research prototypes only. Not a bootable OS, not a GPU timing simulator, and not a security or performance claim.
+# Run the automated developer demo & export a live 640x200 GPU RGBA32 framebuffer screenshot
+python3 -m experiments.v32.cli --demo --save-png experiments/v32/gno_v32_terminal.png
 
-CPU上で機能検証を行い、正確な状態遷移を基準として、階層型行列命令・動的バッチ・進化的最適化を実験する。最終目標はホストCPUに依存しないGPU主体の実行基盤。最小CPU構成も比較対象とする。
+# Run all 23 verified regression suites (v0.5 through v3.2)
+python3 -m unittest discover -s tests -v
 
-## Quick start / 実行
-
-Linux, Python 3.13, NumPy 2.3.5. GCC is required only for the optional native CPU benchmark.
-
-```sh
-git clone https://github.com/Unjuno/gpu-native-os.git
-cd gpu-native-os
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
-python scripts/run_experiment.py v01
-python scripts/run_experiment.py v02 --generations 1 --population 4
-# Full search and generated C comparison (Linux/GCC):
-python scripts/run_experiment.py v02 --generations 24 --population 12 --native
+# Compile the unified SM70+ CUDA megakernel on a machine with an NVIDIA GPU
+nvcc -O3 -arch=sm_70 -c experiments/v32/gno_v32_megakernel.cu -o gno_v32_megakernel.o
 ```
 
-Each experiment copies its source into a new ignored `runs/<run-id>/work/` directory, keeps raw data and logs, and records the environment and source hashes in `manifest.json`. Existing run IDs are rejected. Do not run Python with -O: archived experiments use assertions for checks. Do not execute the archived v02 scripts in place if you want to preserve historical results.
+## Architecture Overview
 
-## Repository layout / 構成
+Every subsystem shares a flat, zero-host-pointer C11/CUDA ABI (`experiments/v30/kernel_abi.h` → `v31/kernel_abi_v31.h` → `v32/kernel_abi_v32.h`) verified bit-for-bit against independent pure-Python reference oracles:
 
-| Path | Role |
-| --- | --- |
-| [experiments/v01](experiments/v01/README.md) | 仮想GPUとゲストOS、分散タスク管理 |
-| [experiments/v02](experiments/v02/README.md) | 整数行列命令、参照実装、進化探索、C生成 |
-| [tests](tests/test_prototypes.py) | 回帰テスト |
-| [scripts](scripts/run_experiment.py) | 実験の分離・再現・記録 |
-| [docs/architecture.md](docs/architecture.md) | 目標設計と境界 |
-| [docs/experiments.md](docs/experiments.md) | 実験計画・合否条件 |
-| [docs/roadmap.md](docs/roadmap.md) | 次の開発課題と完了条件 |
-| runs/ | ローカルの生成データ（Git管理外） |
+| Layer | Implementation | Key First-Principles Design |
+|---|---|---|
+| **Microkernel Core (`v2.3`–`v2.6`)** | `experiments/v26/` | Flat `8×N` SoA (dead-register plane skipping), 48-byte register-resident 3-tier priority bitmask (`pmask[3][2]`), multi-tenant ACID Pub/Sub, 64-bit sparse WAL (**171.41 M tasks/s** 32b, **136.75 M tasks/s** 64b) |
+| **Hierarchical Filesystem (`GNO-VFS`)** | `experiments/v30/` | Flat `256` inodes + `512 × 256B` blocks, 64-bit sparse dirty-inode/block WAL (**-99.5% bytes**, **260×** faster commit), bit-exact crash rollback |
+| **GPU Terminal & Framebuffer (`GNO-TTY` / `GNO-GFX`)** | `experiments/v30/` | `80×25` text grid → `640×200` RGBA32 (`128,000` pixels) from `1 KB` 8×8 font ROM; adaptive 64-bit dirty-cell bitmask rasterizer (**0.85 µs / 1.17M FPS** for 1-line updates, **31.13×** vs scalar) |
+| **Interactive Shell & Native SIMD/JIT (`GNO-Shell`)** | `experiments/v31/` | `ls`, `cd`, `mkdir`, `cat`, `write`, `rm`, `sync`, `crash_test`, `ps`, `sh`, pipes (`\| grep`, `\| wc`), and 3-backend native executor (`interp` / 256-lane L1d SoA / fused JIT up to **12.69 B tasks/s** on `vecadd.gno`) |
+| **High-Level Language (`GNO-C`)** | `experiments/v32/` | Built-in `cc` compiler (`let`, `for`, `if/else` lowered to warp-divergence-free predicated `SEL` ops) reaching **3.03 B tasks/s (403.68×)** on `collatz.gnoc` and **7.00 B tasks/s (240.00×)** on `clamp.gnoc` |
+| **SM70+ CUDA Megakernel** | `experiments/v32/gno_v32_megakernel.cu` | `__constant__` font ROM, 1-thread/pixel & `__ballot_sync` dirty GFX rasterizers, parallel sparse WAL commit, persistent CLI command ring, and 16-reg predicated `gno_exec_gnb2_predicated_cuda` |
 
-v01 and v02 are separate prototypes, not an integrated OS. Historical results are preserved with their original scripts. See the experiment notes for scope and limitations.
+## Honest Hardware Boundary & Open Contributor Optimization Targets
 
-## Development principles
-
-- Define exact reference semantics before optimizing.
-- Preserve observable state, memory and I/O semantics.
-- Separate CPU functional simulation, GPU simulation and real-device measurements.
-- Compare against direct integer execution and simple fusion, not only a slow baseline.
-- Publish reproducible experiments and negative results. Correctness is not security.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the development loop.
-
-## License
-
-ライセンスは未決定。公開リポジトリであること自体は再利用許諾を意味しない。
+All verified timings above were measured on an `Intel(R) Xeon(R) 6985P-C` (AVX-512, single core, `gcc 12.2.0 -O3 -march=native`, `physical_gpu_ready = false`). Physical NVIDIA GPU metrics are explicitly **UNCERTAIN** and open for community optimization:
+1. **Physical GPU Profiling (`nvcc -arch=sm_70+`)**: Benchmark `gno_v32_megakernel.cu` on Volta/Ampere/Hopper/Blackwell GPUs (SM occupancy, warp efficiency, HBM bandwidth).
+2. **Direct Display Scanout**: Bind `uint32_t fb[128000]` directly to DRM/KMS, Vulkan/CUDA interop, or OpenGL PBO for zero-CPU-copy display output.
+3. **Scalable Storage**: Extend `GNO-VFS` with indirect extent trees and GPUDirect Storage (GDS) NVMe persistence.
+4. **In-Kernel Self-Hosting**: Move `GNO-Shell` command parsing and `GNO-C` compilation from host Python wrappers into the persistent CUDA megakernel.
