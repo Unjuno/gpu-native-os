@@ -43,10 +43,11 @@ class TestGnoV48Ipc(unittest.TestCase):
 
     def test_v48_shell_commands(self) -> None:
         sh = GnoShellV48(self.k, boot_banner=False)
-        out = sh.execute("ipcstat\nipc_bench 9600 2 1801\n", echo_prompt=False)
-        self.assertIn("GNO-IPC", out)
-        self.assertIn("Bit-exact=True", out)
-        self.assertIn("Zero-Copy=True", out)
+        out1 = sh.execute("ipcstat", echo_prompt=False)
+        out2 = sh.execute("ipc_bench 9600 2 1801", echo_prompt=False)
+        self.assertIn("GNO-IPC", out1)
+        self.assertIn("Bit-exact=True", out2)
+        self.assertIn("Zero-Copy=True", out2)
 
 
 if __name__ == "__main__":
