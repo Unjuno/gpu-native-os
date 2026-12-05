@@ -1,0 +1,128 @@
+{
+  "version": "v4.0.0",
+  "hardware": {
+    "os": "Linux-6.12.105+-x86_64",
+    "python": "3.11.2",
+    "online_cores": 2,
+    "gcc": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "nvcc_found": false,
+    "gpu_name": "none",
+    "physical_gpu_ready": false
+  },
+  "pillars": {
+    "compute_mp_dag": {
+      "tasks": 1048576,
+      "workers": 2,
+      "elapsed_us": 224.653,
+      "m_tasks_per_sec": 4667.54,
+      "sum_hex": "0xff9277c5"
+    },
+    "preemptive_sched_shm": {
+      "bg_tasks": 2097152,
+      "rt_tasks": 4096,
+      "fifo_p0_us": 916.374,
+      "preempt_p0_us": 4.643,
+      "p0_speedup": 197.37,
+      "oracle_exact": true
+    },
+    "mm_slab_capability": {
+      "ops": 262144,
+      "mutex_us": 29787.887,
+      "warp_us": 617.956,
+      "m_pairs_per_sec": 424.21,
+      "speedup_vs_mutex": 48.2,
+      "oracle_exact": true
+    },
+    "net_soa_dataplane": {
+      "packets": 1048576,
+      "aos_us": 4792.527,
+      "soa_mp_us": 746.417,
+      "mpps": 1404.81,
+      "speedup_vs_aos": 6.42,
+      "oracle_exact": true
+    },
+    "storage_fsimg_gfx": {
+      "sparse_img_bytes": 6394,
+      "sparse_img_sha256": "7af5b8aca6b2",
+      "gfx_dirty_raster_us": 29.242
+    }
+  },
+  "all_oracles_exact": true,
+  "cuda_audit": {
+    "files_present": 10,
+    "files_expected": 10,
+    "total_cuda_loc": 1753,
+    "files": [
+      {
+        "path": "experiments/v30/gno_v30_kernel.cu",
+        "exists": true,
+        "bytes": 9283,
+        "lines": 127,
+        "sha256_12": "002619b44b72"
+      },
+      {
+        "path": "experiments/v31/gno_v31_megakernel.cu",
+        "exists": true,
+        "bytes": 10591,
+        "lines": 157,
+        "sha256_12": "bf209d3e6221"
+      },
+      {
+        "path": "experiments/v32/gno_v32_megakernel.cu",
+        "exists": true,
+        "bytes": 12329,
+        "lines": 191,
+        "sha256_12": "7b67a81364d4"
+      },
+      {
+        "path": "experiments/v33/gno_v33_megakernel.cu",
+        "exists": true,
+        "bytes": 14563,
+        "lines": 236,
+        "sha256_12": "384804fbe245"
+      },
+      {
+        "path": "experiments/v34/gno_v34_megakernel.cu",
+        "exists": true,
+        "bytes": 16492,
+        "lines": 284,
+        "sha256_12": "b8ab9d4055f3"
+      },
+      {
+        "path": "experiments/v35/gno_v35_megakernel.cu",
+        "exists": true,
+        "bytes": 17769,
+        "lines": 312,
+        "sha256_12": "5630600a60a3"
+      },
+      {
+        "path": "experiments/v37/gno_v37_preemptive_megakernel.cu",
+        "exists": true,
+        "bytes": 4389,
+        "lines": 124,
+        "sha256_12": "4c31eddaeb4e"
+      },
+      {
+        "path": "experiments/v38/gno_v38_mm_megakernel.cu",
+        "exists": true,
+        "bytes": 4185,
+        "lines": 98,
+        "sha256_12": "684346234282"
+      },
+      {
+        "path": "experiments/v39/gno_v39_net_megakernel.cu",
+        "exists": true,
+        "bytes": 3191,
+        "lines": 82,
+        "sha256_12": "851a21469701"
+      },
+      {
+        "path": "experiments/v40/gno_v40_gpu_bench.cu",
+        "exists": true,
+        "bytes": 6663,
+        "lines": 142,
+        "sha256_12": "63f700948582"
+      }
+    ]
+  }
+}
