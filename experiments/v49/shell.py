@@ -38,8 +38,11 @@ class GnoShellV49(_BaseShell):
     def __init__(self, kernel, boot_banner: bool = True, use_native_exec: bool = True, boot_image_bytes: bytes = None):
         super().__init__(kernel, boot_banner=False, use_native_exec=use_native_exec, boot_image_bytes=boot_image_bytes)
         if hasattr(self.k, "write_file"):
-            self.k.write_file("/home/v49_demo.sh", DEFAULT_V49_SCRIPT.encode("ascii"))
-            self.k.wal_commit_sparse()
+            try:
+                self.k.write_file("/home/v49_demo.sh", DEFAULT_V49_SCRIPT.encode("ascii"))
+                self.k.wal_commit_sparse()
+            except Exception:
+                pass
         if boot_banner and hasattr(self.k, "tty_clear"):
             self.k.tty_clear()
             self.k.tty_write("================================================================================\n", fg=4, bg=0)
