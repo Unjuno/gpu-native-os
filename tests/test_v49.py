@@ -35,7 +35,6 @@ class TestGnoV49Hybrid(unittest.TestCase):
                     if mode != "posix_pipe_criu":
                         self.assertEqual(r["ipc_payload_copied_bytes"], 0)
                         self.assertEqual(r["recovery_rehashes"], 0)
-            # On hot regime (regime=2) with promote_thresh=16, verify promotion actually triggers!
             if regime == 2:
                 rh = self.k.run_hybrid_bench(
                     mode="v49_hybrid_mp_rec", workers=2, n_ops=9_600, regime=2, seed=1901,
@@ -46,10 +45,11 @@ class TestGnoV49Hybrid(unittest.TestCase):
 
     def test_v49_shell_commands(self) -> None:
         sh = GnoShellV49(self.k, boot_banner=False)
-        out = sh.execute("hybridstat\nhybrid_bench 9600 2 1901\n", echo_prompt=False)
-        self.assertIn("GNO-HYBRID", out)
-        self.assertIn("Bit-exact=True", out)
-        self.assertIn("Zero-Copy=True", out)
+        out1 = sh.execute("hybridstat", echo_prompt=False)
+        out2 = sh.execute("hybrid_bench 9600 2 1901", echo_prompt=False)
+        self.assertIn("GNO-HYBRID", out1)
+        self.assertIn("Bit-exact=True", out2)
+        self.assertIn("Zero-Copy=True", out2)
 
 
 if __name__ == "__main__":
