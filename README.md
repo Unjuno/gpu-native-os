@@ -1,26 +1,26 @@
 # GPU-Native OS (`gpu-native-os`)
 
-> **Vision**: Abandon legacy CPU-centric OS stacks and build a **first-principles GPU-Native OS kernel** — where scheduling, virtual memory, hierarchical storage (`GNO-VFS`), terminal rendering (`GNO-TTY`/`GNO-GFX`), high-level compilation (`GNO-C`), and parallel execution live natively on GPU-friendly flat arrays with zero host pointers.
+> **Vision**: Abandon legacy CPU-centric OS stacks and build a **first-principles GPU-Native OS kernel** — where scheduling, virtual memory, hierarchical storage (`GNO-VFS`), terminal rendering (`GNO-TTY`/`GNO-GFX`), high-level compilation (`GNO-C`), zero-copy IPC (`GNO-IPC`), and parallel execution live natively on GPU-friendly flat arrays with zero host pointers.
 
 ## Developer Quickstart (Try the OS CLI in 5 Seconds)
 
 ```bash
-# Boot the interactive GPU-Native OS v3.2 CLI (GNO-VFS + GNO-C `cc` + JIT `run`/`bench` + Pipes)
-python3 -m experiments.v32.cli --interactive
+# Boot the interactive GPU-Native OS v3.3 CLI (GNO-VFS + GNO-C `cc` + Zero-Copy IPC `dag` + JIT `run`/`bench`)
+python3 -m experiments.v33.cli --interactive
 
 # Run the automated developer demo & export a live 640x200 GPU RGBA32 framebuffer screenshot
-python3 -m experiments.v32.cli --demo --save-png experiments/v32/gno_v32_terminal.png
+python3 -m experiments.v33.cli --demo --save-png experiments/v33/gno_v33_terminal.png
 
-# Run all 23 verified regression suites (v0.5 through v3.2)
+# Run all 24 verified regression suites (v0.5 through v3.3)
 python3 -m unittest discover -s tests -v
 
 # Compile the unified SM70+ CUDA megakernel on a machine with an NVIDIA GPU
-nvcc -O3 -arch=sm_70 -c experiments/v32/gno_v32_megakernel.cu -o gno_v32_megakernel.o
+nvcc -O3 -arch=sm_70 -c experiments/v33/gno_v33_megakernel.cu -o gno_v33_megakernel.o
 ```
 
 ## Architecture Overview
 
-Every subsystem shares a flat, zero-host-pointer C11/CUDA ABI (`experiments/v30/kernel_abi.h` → `v31/kernel_abi_v31.h` → `v32/kernel_abi_v32.h`) verified bit-for-bit against independent pure-Python reference oracles:
+Every subsystem shares a flat, zero-host-pointer C11/CUDA ABI (`experiments/v30/kernel_abi.h` → `v31/kernel_abi_v31.h` → `v32/kernel_abi_v32.h` → `v33/kernel_abi_v33.h`) verified bit-for-bit against independent pure-Python reference oracles:
 
 | Layer | Implementation | Key First-Principles Design |
 |---|---|---|
@@ -29,12 +29,13 @@ Every subsystem shares a flat, zero-host-pointer C11/CUDA ABI (`experiments/v30/
 | **GPU Terminal & Framebuffer (`GNO-TTY` / `GNO-GFX`)** | `experiments/v30/` | `80×25` text grid → `640×200` RGBA32 (`128,000` pixels) from `1 KB` 8×8 font ROM; adaptive 64-bit dirty-cell bitmask rasterizer (**0.85 µs / 1.17M FPS** for 1-line updates, **31.13×** vs scalar) |
 | **Interactive Shell & Native SIMD/JIT (`GNO-Shell`)** | `experiments/v31/` | `ls`, `cd`, `mkdir`, `cat`, `write`, `rm`, `sync`, `crash_test`, `ps`, `sh`, pipes (`\| grep`, `\| wc`), and 3-backend native executor (`interp` / 256-lane L1d SoA / fused JIT up to **12.69 B tasks/s** on `vecadd.gno`) |
 | **High-Level Language (`GNO-C`)** | `experiments/v32/` | Built-in `cc` compiler (`let`, `for`, `if/else` lowered to warp-divergence-free predicated `SEL` ops) reaching **3.03 B tasks/s (403.68×)** on `collatz.gnoc` and **7.00 B tasks/s (240.00×)** on `clamp.gnoc` |
-| **SM70+ CUDA Megakernel** | `experiments/v32/gno_v32_megakernel.cu` | `__constant__` font ROM, 1-thread/pixel & `__ballot_sync` dirty GFX rasterizers, parallel sparse WAL commit, persistent CLI command ring, and 16-reg predicated `gno_exec_gnb2_predicated_cuda` |
+| **Zero-Copy GPU IPC & Fused DAGs (`GNO-IPC`)** | `experiments/v33/` | Multi-process `in0` stream pipes (`dag <binA> <binB> <N>`), 1 KB L1d zero-copy ring (**20.91×**), and register-fused vertical DAG JIT (**3.48 B tasks/s**, **280.30×**, **0 B** intermediate pipe RAM traffic) |
+| **SM70+ CUDA Megakernel** | `experiments/v33/gno_v33_megakernel.cu` | `__constant__` font ROM, 1-thread/pixel & `__ballot_sync` dirty GFX rasterizers, parallel sparse WAL commit, persistent CLI command ring, 16-reg predicated `gno_exec_gnb2_predicated_cuda`, and `gno_ipc_fused_dag_cuda` |
 
 ## Honest Hardware Boundary & Open Contributor Optimization Targets
 
 All verified timings above were measured on an `Intel(R) Xeon(R) 6985P-C` (AVX-512, single core, `gcc 12.2.0 -O3 -march=native`, `physical_gpu_ready = false`). Physical NVIDIA GPU metrics are explicitly **UNCERTAIN** and open for community optimization:
-1. **Physical GPU Profiling (`nvcc -arch=sm_70+`)**: Benchmark `gno_v32_megakernel.cu` on Volta/Ampere/Hopper/Blackwell GPUs (SM occupancy, warp efficiency, HBM bandwidth).
+1. **Physical GPU Profiling (`nvcc -arch=sm_70+`)**: Benchmark `gno_v33_megakernel.cu` on Volta/Ampere/Hopper/Blackwell GPUs (SM occupancy, warp efficiency, HBM bandwidth).
 2. **Direct Display Scanout**: Bind `uint32_t fb[128000]` directly to DRM/KMS, Vulkan/CUDA interop, or OpenGL PBO for zero-CPU-copy display output.
 3. **Scalable Storage**: Extend `GNO-VFS` with indirect extent trees and GPUDirect Storage (GDS) NVMe persistence.
 4. **In-Kernel Self-Hosting**: Move `GNO-Shell` command parsing and `GNO-C` compilation from host Python wrappers into the persistent CUDA megakernel.
