@@ -1,26 +1,26 @@
 # GPU-Native OS (`gpu-native-os`)
 
-> **Vision**: Abandon legacy CPU-centric OS stacks and build a **first-principles GPU-Native OS kernel** — where scheduling, virtual memory, hierarchical storage (`GNO-VFS`), terminal rendering (`GNO-TTY`/`GNO-GFX`), high-level compilation (`GNO-C`), zero-copy IPC (`GNO-IPC`), N-stage zero-materialization collective DAGs (`GNO-DAG`), and parallel execution live natively on GPU-friendly flat arrays with zero host pointers.
+> **Vision**: Abandon legacy CPU-centric OS stacks and build a **first-principles GPU-Native OS kernel** — where scheduling, virtual memory, hierarchical storage (`GNO-VFS`), cold-boot disk images (`GNO-FSIMG`), terminal rendering (`GNO-TTY`/`GNO-GFX`), high-level compilation (`GNO-C`), zero-copy IPC (`GNO-IPC`), N-stage zero-materialization collective DAGs (`GNO-DAG`), and parallel execution live natively on GPU-friendly flat arrays with zero host pointers.
 
 ## Developer Quickstart (Try the OS CLI in 5 Seconds)
 
 ```bash
-# Boot the interactive GPU-Native OS v3.4 CLI (GNO-VFS + GNO-C `cc` + N-Stage Collective `dag_n` + JIT `run`/`bench`)
-python3 -m experiments.v34.cli --interactive
+# Boot the interactive GPU-Native OS v3.5 CLI (with optional persistent .gnoi disk image)
+python3 -m experiments.v35.cli --interactive --image my_gpu_os.gnoi
 
-# Run the automated 3-stage collective pipeline demo & export a live 640x200 GPU RGBA32 framebuffer screenshot
-python3 -m experiments.v34.cli --demo --save-png experiments/v34/gno_v34_terminal.png
+# Run the cold-boot persistence + in-OS editor + 3-stage collective DAG demo & export PNG
+python3 -m experiments.v35.cli --demo --save-png experiments/v35/gno_v35_terminal.png
 
-# Run all 25 verified regression suites (v0.5 through v3.4)
+# Run all 26 verified regression suites (v0.5 through v3.5)
 python3 -m unittest discover -s tests -v
 
 # Compile the unified SM70+ CUDA megakernel on a machine with an NVIDIA GPU
-nvcc -O3 -arch=sm_70 -c experiments/v34/gno_v34_megakernel.cu -o gno_v34_megakernel.o
+nvcc -O3 -arch=sm_70 -c experiments/v35/gno_v35_megakernel.cu -o gno_v35_megakernel.o
 ```
 
 ## Architecture Overview
 
-Every subsystem shares a flat, zero-host-pointer C11/CUDA ABI (`experiments/v30/kernel_abi.h` → `v31/kernel_abi_v31.h` → `v32/kernel_abi_v32.h` → `v33/kernel_abi_v33.h` → `v34/kernel_abi_v34.h`) verified bit-for-bit against independent pure-Python reference oracles:
+Every subsystem shares a flat, zero-host-pointer C11/CUDA ABI (`experiments/v30/kernel_abi.h` → `v31` → `v32` → `v33` → `v34/kernel_abi_v34.h`) verified bit-for-bit against independent pure-Python reference oracles:
 
 | Layer | Implementation | Key First-Principles Design |
 |---|---|---|
@@ -31,12 +31,13 @@ Every subsystem shares a flat, zero-host-pointer C11/CUDA ABI (`experiments/v30/
 | **High-Level Language (`GNO-C`)** | `experiments/v32/` | Built-in `cc` compiler (`let`, `for`, `if/else` lowered to warp-divergence-free predicated `SEL` ops) reaching **3.03 B tasks/s (403.68×)** on `collatz.gnoc` and **7.00 B tasks/s (240.00×)** on `clamp.gnoc` |
 | **Zero-Copy GPU IPC (`GNO-IPC`)** | `experiments/v33/` | Multi-process `in0` stream pipes (`dag <binA> <binB> <N>`), 1 KB L1d zero-copy ring (**20.91×**), and register-fused vertical DAG JIT (**3.48 B tasks/s**, **280.30×**, **0 B** intermediate pipe RAM traffic) |
 | **N-Stage Collective DAGs (`GNO-DAG`)** | `experiments/v34/` | Arbitrary N-stage pipelines (`dag_n <b1> <b2> [b3..] <N>`) with 5 inline reductions (`SUM`/`XOR`/`MIN`/`MAX`/`COUNT_NZ`), decoupled 256-lane AVX-512 map+reduce (**2.21 B tasks/s**, **233.14×**, **0 B** DRAM traffic vs 2.1 MB staged copy) |
-| **SM70+ CUDA Megakernel** | `experiments/v34/gno_v34_megakernel.cu` | `__constant__` font ROM, 1-thread/pixel & `__ballot_sync` dirty GFX rasterizers, parallel sparse WAL commit, persistent CLI command ring, 16-reg predicated `GNO-C`, `gno_ipc_fused_dag_cuda`, and `__shfl_down_sync` `gno_dag_nstage_reduce_cuda` |
+| **Persistent Disk Images & Editor (`GNO-FSIMG`)** | `experiments/v35/` | Bitmask-compacted `GNOI` disk images (`save_img`/`load_img`, **-95.9%** size vs raw dump, SHA-256 corruption rejection, 100% bit-exact cold-boot restore) + in-OS `edit`/`head` source editor |
+| **SM70+ CUDA Megakernel** | `experiments/v35/gno_v35_megakernel.cu` | `__constant__` font ROM, 1-thread/pixel & `__ballot_sync` dirty GFX rasterizers, parallel sparse WAL commit, persistent CLI command ring, 16-reg predicated `GNO-C`, `gno_ipc_fused_dag_cuda`, `__shfl_down_sync` `gno_dag_nstage_reduce_cuda`, and warp-cooperative `gno_vfs_compact_image_cuda` |
 
 ## Honest Hardware Boundary & Open Contributor Optimization Targets
 
 All verified timings above were measured on an `Intel(R) Xeon(R) 6985P-C` (AVX-512, single core, `gcc 12.2.0 -O3 -march=native`, `physical_gpu_ready = false`). Physical NVIDIA GPU metrics are explicitly **UNCERTAIN** and open for community optimization:
-1. **Physical GPU Profiling (`nvcc -arch=sm_70+`)**: Benchmark `gno_v34_megakernel.cu` on Volta/Ampere/Hopper/Blackwell GPUs (SM occupancy, warp efficiency, HBM bandwidth).
+1. **Physical GPU Profiling (`nvcc -arch=sm_70+`)**: Benchmark `gno_v35_megakernel.cu` on Volta/Ampere/Hopper/Blackwell GPUs (SM occupancy, warp efficiency, HBM bandwidth).
 2. **Direct Display Scanout**: Bind `uint32_t fb[128000]` directly to DRM/KMS, Vulkan/CUDA interop, or OpenGL PBO for zero-CPU-copy display output.
-3. **Scalable Storage**: Extend `GNO-VFS` with indirect extent trees and GPUDirect Storage (GDS) NVMe persistence.
+3. **Scalable Storage**: Extend `GNO-VFS` with indirect extent trees and GPUDirect Storage (GDS) NVMe persistence using `gno_vfs_compact_image_cuda`.
 4. **In-Kernel Self-Hosting**: Move `GNO-Shell` command parsing and `GNO-C` compilation from host Python wrappers into the persistent CUDA megakernel.
