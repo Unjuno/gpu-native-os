@@ -1,17 +1,17 @@
-# GPU-Native OS (`gpu-native-os`) — v4.0 Developer-Ready Platform
+# GPU-Native OS (`gpu-native-os`) — v4.1 Self-Hosting Developer Platform
 
-> **Vision**: Abandon legacy CPU-centric OS stacks and build a **first-principles GPU-Native OS kernel** — where all 5 core OS pillars (scheduling/preemption, lock-free memory management, hierarchical persistent storage, zero-copy networking, and GPU terminal/CLI + high-level `GNO-C`) live natively on GPU-friendly flat arrays with zero host pointers.
+> **Vision**: Abandon legacy CPU-centric OS stacks and build a **first-principles GPU-Native OS kernel** — where all 5 core OS pillars (scheduling/preemption, lock-free memory management, hierarchical persistent storage, zero-copy networking, and in-kernel self-hosting CLI + high-level `GNO-C`) live natively on GPU-friendly flat arrays with zero host pointers.
 
 ## Developer Quickstart (Try the OS CLI in 5 Seconds)
 
 ```bash
-# Boot the interactive GPU-Native OS v4.0 CLI (Full 5-Pillar Platform + sysbench + cuda_audit)
-python3 -m experiments.v40.cli --interactive --image my_gpu_os.gnoi
+# Boot the interactive GPU-Native OS v4.1 CLI (In-Kernel Self-Hosting GNO-SELF + Full 5-Pillar Platform)
+python3 -m experiments.v41.cli --interactive --image my_gpu_os.gnoi
 
-# Run the automated 5-pillar unified scorecard & export a live 640x200 GPU RGBA32 framebuffer screenshot
-python3 -m experiments.v40.cli --demo --scorecard-json scorecard.json --save-png experiments/v40/gno_v40_terminal.png
+# Run the automated GNO-SELF 1,000-command zero-host demo & export a live 640x200 GPU RGBA32 framebuffer screenshot
+python3 -m experiments.v41.cli --demo --save-png experiments/v41/gno_v41_terminal.png
 
-# Run all 31 verified regression suites (v0.5 through v4.0)
+# Run all 32 verified regression suites (v0.5 through v4.1)
 python3 -m unittest discover -s tests -v
 
 # Build & run the turnkey physical NVIDIA GPU (SM70+) benchmark harness
@@ -20,7 +20,7 @@ make -C experiments/v40 gpu-bench ARCH=sm_80
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the H/T/D/C/U scientific protocol and how to submit physical GPU (`nvcc`) or optimization PRs. A ready-to-enable GitHub Actions CI template is included at [`experiments/v40/ci-workflow-template.yml`](experiments/v40/ci-workflow-template.yml).
 
-## Architecture Overview (All 5 OS Pillars Complete)
+## Architecture Overview (All 5 OS Pillars + In-Kernel Self-Hosting)
 
 Every subsystem shares a flat, zero-host-pointer C11/CUDA ABI verified bit-for-bit against independent pure-Python reference oracles:
 
@@ -37,7 +37,8 @@ Every subsystem shares a flat, zero-host-pointer C11/CUDA ABI verified bit-for-b
 | **Preemptive Tile Scheduler & Shared Memory (`GNO-SCHED` / `GNO-SHM`)** | `experiments/v37/` | 32-slot lock-free 4-priority bitmask (`__builtin_ctz` / CUDA `__ffs`), zero-register-spill tile preemption cutting `P0` Head-of-Line latency **111.53×** (P50; up to **197.4×** in v4.0 scorecard) with **+4.61%** makespan overhead (`sched`, `top`, `sched_bench`, `shm`) |
 | **Warp-Coalesced Slab Allocator (`GNO-MM`)** | `experiments/v38/` | 2-level 64-bit bitmap slab arena (`4,096 × 256 B`), 32-lane warp-coalesced CAS reaching **345.98–424.2 M alloc+free pairs/s** (**29.25×–48.2×** vs mutex free-list, **32.0×** fewer atomics) + O(1) capability UAF/Double-Free rejection (`free`, `mem`, `mm_bench`, `mm_test`) |
 | **Zero-Copy Networking Dataplane (`GNO-NET`)** | `experiments/v39/` | 64B-aligned Flat-SoA GPUDirect RDMA packet ring (zero `sk_buff`), branchless 4-rule ACL + DDoS SYN-flood filter + RSS flow-hash hitting **1,052.6–1,404.8 Mpps** (**8.33×** P50 vs branching AoS, **1.78×** 2-core scaling) (`ifconfig`, `netstat`, `ping`, `net_bench`) |
-| **Unified Platform & Physical GPU Kit (`v4.0`)** | `experiments/v40/` | Single-command 5-pillar `sysbench`, `sysinfo`, `cuda_audit` (10/10 SM70+ `.cu` files, `1,753 LOC`), turnkey `gno_v40_gpu_bench.cu` + `Makefile`, CI template, and `CONTRIBUTING.md` |
+| **Unified Platform & Physical GPU Kit (`v4.0`)** | `experiments/v40/` | Single-command 5-pillar `sysbench`, `sysinfo`, `cuda_audit`, turnkey `gno_v40_gpu_bench.cu` + `Makefile`, CI template, and `CONTRIBUTING.md` |
+| **In-Kernel Self-Hosting Shell Ring (`GNO-SELF` `v4.1`)** | `experiments/v41/` | Zero-host-wrapper flat `GnoCmdRing` + O(1) FNV-1a opcode parser executing **28.15 M OS syscalls/s** (**35.5 ns/cmd**, **11.70×** vs host Python shell) (`sh_native`, `selfhost_bench`) + SM70+ `gno_v41_selfhost_megakernel.cu` |
 
 ## Honest Hardware Boundary & Open Contributor Optimization Targets
 
