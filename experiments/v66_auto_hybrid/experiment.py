@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 import numpy as np
-from scipy.special import erf
 
 from .runtime import (
     COMP_ADAPTIVE,
@@ -55,7 +54,7 @@ def _norm_pdf(z: np.ndarray) -> np.ndarray:
 
 
 def _norm_cdf(z: np.ndarray) -> np.ndarray:
-    return 0.5 * (1.0 + erf(z / math.sqrt(2.0)))
+    return np.array([0.5 * (1.0 + math.erf(float(v) / math.sqrt(2.0))) for v in z], dtype=np.float64)
 
 
 def verify_oracle_and_mutants(rt: GnoV66Runtime) -> Dict[str, object]:
