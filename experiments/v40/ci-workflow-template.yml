@@ -1,0 +1,30 @@
+name: GPU-Native OS CI
+
+on:
+  push:
+    branches: [ main, research/v10-autonomous-os ]
+  pull_request:
+    branches: [ main, research/v10-autonomous-os ]
+
+jobs:
+  regression-and-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install numpy pillow
+
+      - name: Run full 31-suite regression tests (v0.5 - v4.0)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Run v4.0 Unified 5-Pillar CLI Demo & Scorecard
+        run: python3 -m experiments.v40.cli --demo --scorecard-json scorecard-ci.json
