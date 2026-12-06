@@ -1,0 +1,17 @@
+regime,backend,samples,orig_insts,collapsed_insts,compile_p50_us,total_p50_us,total_p95_us,total_p99_us,speedup,used_avx512,used_2t
+interleaved_pure_affine,scalar_ref,12,512,512,0.05,404.33,419.5,430.28,1.0,0,0
+interleaved_pure_affine,naive_collapse_1t,12,512,512,1.42,405.27,410.81,412.36,1.0,0,0
+interleaved_pure_affine,reorder_collapse_1t,12,512,4,0.84,6.52,6.71,6.8,62.04,0,0
+interleaved_pure_affine,reorder_simd_ctx,12,512,4,0.86,3.27,3.36,3.37,123.74,1,0
+disjoint_25pct_nl,scalar_ref,12,512,512,0.05,783.28,795.44,797.5,1.0,0,0
+disjoint_25pct_nl,naive_collapse_1t,12,512,512,1.05,782.45,790.87,790.9,1.0,0,0
+disjoint_25pct_nl,reorder_collapse_1t,12,512,131,0.92,749.53,762.18,763.25,1.05,0,0
+disjoint_25pct_nl,reorder_simd_ctx,12,512,131,1.35,143.48,151.88,152.98,5.46,1,1
+disjoint_50pct_nl,scalar_ref,12,512,512,0.05,804.83,833.27,852.02,1.0,0,0
+disjoint_50pct_nl,naive_collapse_1t,12,512,512,0.79,803.21,860.94,863.63,1.0,0,0
+disjoint_50pct_nl,reorder_collapse_1t,12,512,258,1.01,803.35,832.84,836.17,1.0,0,0
+disjoint_50pct_nl,reorder_simd_ctx,12,512,258,1.75,150.43,156.65,158.24,5.35,1,1
+coupled_raw_chain,scalar_ref,12,512,512,0.05,1890.78,1939.56,1954.23,1.0,0,0
+coupled_raw_chain,naive_collapse_1t,12,512,512,0.77,1878.43,1893.21,1895.26,1.01,0,0
+coupled_raw_chain,reorder_collapse_1t,12,512,512,1.7,1891.67,1961.08,2006.2,1.0,0,0
+coupled_raw_chain,reorder_simd_ctx,12,512,512,3.5,305.9,314.37,316.68,6.18,1,1
