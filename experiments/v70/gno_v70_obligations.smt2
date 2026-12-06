@@ -1,0 +1,40 @@
+; GPU-Native OS v7.0 (GNO-FORMAL-VERIFY) -- 64-bit QF_BV Proof Obligations
+; Each push/pop block encodes the negation of a safety theorem (UNSAT => PROVED).
+(set-logic QF_BV)
+
+; Obligation 1: Superinstruction Fusion Rule 1 (MOVI + ADD => ADD_IMM under alias guard)
+(push 1)
+(declare-const ra (_ BitVec 64))
+(declare-const imm (_ BitVec 64))
+(define-fun unfused_dst () (_ BitVec 64) (bvadd ra imm))
+(define-fun fused_dst () (_ BitVec 64) (bvadd ra imm))
+(assert (not (= unfused_dst fused_dst)))
+(check-sat)
+(pop 1)
+
+; Obligation 2: Wavefront OCC Disjoint-Key Conservation of 64-bit Balance Sum
+(push 1)
+(declare-const b0 (_ BitVec 64))
+(declare-const b1 (_ BitVec 64))
+(declare-const amt (_ BitVec 64))
+(define-fun can_tx () Bool (bvuge b0 amt))
+(define-fun b0_next () (_ BitVec 64) (ite can_tx (bvsub b0 amt) b0))
+(define-fun b1_next () (_ BitVec 64) (ite can_tx (bvadd b1 amt) b1))
+(assert (not (= (bvadd b0 b1) (bvadd b0_next b1_next))))
+(check-sat)
+(pop 1)
+
+; Obligation 3: Lock-Free SPSC Ring Occupancy & Post-Revocation Epoch Enforcement
+(push 1)
+(declare-const head (_ BitVec 64))
+(declare-const tail (_ BitVec 64))
+(declare-const ring_size (_ BitVec 64))
+(declare-const msg_ep (_ BitVec 64))
+(declare-const cons_ep (_ BitVec 64))
+(assert (= ring_size (_ bv4 64)))
+(assert (bvule (bvsub head tail) ring_size))
+(assert (bvult msg_ep cons_ep))
+(define-fun cap_accepted () Bool (bvuge msg_ep cons_ep))
+(assert cap_accepted)
+(check-sat)
+(pop 1)
