@@ -42,6 +42,7 @@ def _load_v61_lib() -> ctypes.CDLL:
     if _LIB61_CACHE is not None:
         return _LIB61_CACHE
     hdr_dir = os.path.dirname(os.path.abspath(__file__))
+    v60_dir = os.path.join(os.path.dirname(hdr_dir), "v60")
     c_src = os.path.join(hdr_dir, "v61_kernel.c")
     h_src = os.path.join(hdr_dir, "kernel_abi_v61.h")
     h = hashlib.sha256()
@@ -57,17 +58,13 @@ def _load_v61_lib() -> ctypes.CDLL:
         cmd = [
             "gcc", "-O3", "-march=native", "-std=c11", "-pthread",
             "-Wall", "-Wextra", "-Werror", "-fPIC", "-shared",
-            f"-I{hdr_dir}", c_src, "-o", so_path, "-lm",
+            f"-I{hdr_dir}", f"-I{v60_dir}", c_src, "-o", so_path, "-lm",
         ]
         subprocess.run(cmd, check=True)
     lib = ctypes.CDLL(so_path)
     lib.gno_v61_run_trace.argtypes = [
-        ctypes.c_uint32,
-        ctypes.c_void_p,
-        ctypes.c_uint32,
-        ctypes.c_uint32,
-        ctypes.POINTER(_GnoV61ConfigC),
-        ctypes.POINTER(_GnoV61ResultC),
+        ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32,
+        ctypes.POINTER(_GnoV61ConfigC), ctypes.POINTER(_GnoV61ResultC),
     ]
     lib.gno_v61_run_trace.restype = ctypes.c_int
     _LIB61_CACHE = lib
@@ -75,8 +72,6 @@ def _load_v61_lib() -> ctypes.CDLL:
 
 
 class GnoV61NativeKernel:
-    """Native C11/AVX2 v6.1 Runtime (`GNO-ADAPT-L1`)."""
-
     def __init__(self) -> None:
         self._lib = _load_v61_lib()
 
@@ -104,44 +99,28 @@ class GnoV61NativeKernel:
         out = _GnoV61ResultC()
         buf = ctypes.create_string_buffer(packed_ops, len(packed_ops))
         rc = self._lib.gno_v61_run_trace(
-            1,
-            ctypes.cast(buf, ctypes.c_void_p),
-            int(n_ops),
-            int(est_unique_keys),
-            ctypes.byref(cfg),
-            ctypes.byref(out),
+            1, ctypes.cast(buf, ctypes.c_void_p), int(n_ops), int(est_unique_keys),
+            ctypes.byref(cfg), ctypes.byref(out),
         )
         if rc != 0:
             raise RuntimeError(f"gno_v61_run_trace failed with code {rc}")
         b = out.base
         return {
-            "mode": "gno_v61_adapt_l1",
-            "n_ops": int(b.n_ops),
-            "table_buckets": int(b.table_buckets),
-            "prefetch_k_used": int(b.prefetch_k_used),
-            "elapsed_us": float(b.elapsed_us),
-            "exec_us": float(b.exec_us),
-            "ckpt_us": float(b.ckpt_us),
-            "recover_us": float(b.recover_us),
-            "m_ops_per_sec": float(b.m_ops_per_sec),
-            "ns_per_op": float(b.ns_per_op),
-            "kv_hash": int(b.kv_hash),
-            "ipc_hash": int(b.ipc_hash),
-            "out_hash": int(b.out_hash),
-            "final_hash": int(b.final_hash),
+            "mode": "gno_v61_adapt_l1", "n_ops": int(b.n_ops),
+            "table_buckets": int(b.table_buckets), "prefetch_k_used": int(b.prefetch_k_used),
+            "elapsed_us": float(b.elapsed_us), "exec_us": float(b.exec_us),
+            "ckpt_us": float(b.ckpt_us), "recover_us": float(b.recover_us),
+            "m_ops_per_sec": float(b.m_ops_per_sec), "ns_per_op": float(b.ns_per_op),
+            "kv_hash": int(b.kv_hash), "ipc_hash": int(b.ipc_hash),
+            "out_hash": int(b.out_hash), "final_hash": int(b.final_hash),
             "dirty_slots_flushed": int(b.dirty_slots_flushed),
             "last_ckpt_dirty_slots": int(b.last_ckpt_dirty_slots),
             "tombstones_reclaimed": int(b.tombstones_reclaimed),
-            "cas_ok": int(b.cas_ok),
-            "cas_fail": int(b.cas_fail),
-            "tx_commits": int(b.tx_commits),
-            "tx_aborts": int(b.tx_aborts),
-            "ipc_pushed": int(b.ipc_pushed),
-            "ipc_dropped": int(b.ipc_dropped),
-            "hazard_reprobes": int(b.hazard_reprobes),
-            "prefetch_batches": int(b.prefetch_batches),
-            "snapshots_taken": int(b.snapshots_taken),
-            "recoveries_done": int(b.recoveries_done),
+            "cas_ok": int(b.cas_ok), "cas_fail": int(b.cas_fail),
+            "tx_commits": int(b.tx_commits), "tx_aborts": int(b.tx_aborts),
+            "ipc_pushed": int(b.ipc_pushed), "ipc_dropped": int(b.ipc_dropped),
+            "hazard_reprobes": int(b.hazard_reprobes), "prefetch_batches": int(b.prefetch_batches),
+            "snapshots_taken": int(b.snapshots_taken), "recoveries_done": int(b.recoveries_done),
             "overflow_probes": int(b.overflow_probes),
             "sampled_unique_pct": int(out.sampled_unique_pct),
             "slot0_fast_hits": int(out.slot0_fast_hits),

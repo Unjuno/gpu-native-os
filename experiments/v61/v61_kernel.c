@@ -1,10 +1,4 @@
-/* GPU-Native OS v6.1 Kernel (`GNO-ADAPT-L1`):
- *   1. Slot-0 fast-path + AVX2 4-way fallback + always-inlined specialized K=1 loops.
- *   2. Deferred 4-bit slot dirty-mask (`bucket_dirty[B]`) + flat `dirty_list[B]` for
- *      zero-write hot mutations and O(K_dirty) snapshot/recovery without bitmap scanning.
- *   3. Online 64B L1 bloom-filter locality estimator (`sampled_unique_pct`) gating
- *      K-way pipelined software prefetch without regime hardcoding.
- */
+/* GPU-Native OS v6.1 Kernel (`GNO-ADAPT-L1`) */
 #define _POSIX_C_SOURCE 200809L
 
 #include "kernel_abi_v61.h"
@@ -182,9 +176,7 @@ static inline __attribute__((always_inline)) unsigned gno61_match4_u64(
 static inline __attribute__((always_inline)) uint32_t gno61_probe_next(
     uint32_t b0, uint32_t step, uint32_t mask, int use_quad
 ) {
-    if (!use_quad) {
-        return (b0 + step) & mask;
-    }
+    if (!use_quad) return (b0 + step) & mask;
     return (b0 + ((step * (step + 1u)) >> 1)) & mask;
 }
 
@@ -206,9 +198,7 @@ static inline void gno61_tx_abort_internal(GnoRuntime61 *rt) {
 }
 
 static void gno61_snapshot_internal(GnoRuntime61 *rt) {
-    if (rt->in_tx) {
-        gno61_tx_abort_internal(rt);
-    }
+    if (rt->in_tx) gno61_tx_abort_internal(rt);
     uint64_t flushed = 0ULL;
     const uint32_t n_dirty = rt->dirty_list_len;
     for (uint32_t i = 0u; i < n_dirty; i++) {
@@ -279,11 +269,7 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
     GnoBucket64_61 *bk0 = &buckets[b0];
     if (__builtin_expect(bk0->keys[0] == key, 1)) {
         rt->slot0_fast_hits++;
-        if (opcode == GNO_OP_GET) {
-            *status_out = 1u;
-            *ret_out = bk0->vals[0];
-            return;
-        }
+        if (opcode == GNO_OP_GET) { *status_out = 1u; *ret_out = bk0->vals[0]; return; }
         if (opcode == GNO_OP_PUT) {
             if (__builtin_expect(rt->in_tx, 0)) {
                 GnoUndoRec61 u = {UNDO61_KV, 0u, 0u, b0, key, bk0->vals[0]};
@@ -291,9 +277,7 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
             }
             bk0->vals[0] = op->val;
             gno61_mark_dirty(rt, b0, 0u);
-            *status_out = 1u;
-            *ret_out = 0ULL;
-            return;
+            *status_out = 1u; *ret_out = 0ULL; return;
         }
         if (opcode == GNO_OP_ADD) {
             uint64_t old_v = bk0->vals[0];
@@ -304,9 +288,7 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
             uint64_t nv = old_v + op->val;
             bk0->vals[0] = nv;
             gno61_mark_dirty(rt, b0, 0u);
-            *status_out = 1u;
-            *ret_out = nv;
-            return;
+            *status_out = 1u; *ret_out = nv; return;
         }
         if (opcode == GNO_OP_CAS) {
             uint64_t cur = bk0->vals[0];
@@ -317,13 +299,9 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
                 }
                 bk0->vals[0] = op->val;
                 gno61_mark_dirty(rt, b0, 0u);
-                rt->cas_ok++;
-                *status_out = 1u;
-                *ret_out = cur;
+                rt->cas_ok++; *status_out = 1u; *ret_out = cur;
             } else {
-                rt->cas_fail++;
-                *status_out = 0u;
-                *ret_out = cur;
+                rt->cas_fail++; *status_out = 0u; *ret_out = cur;
             }
             return;
         }
@@ -332,12 +310,9 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
                 GnoUndoRec61 u = {UNDO61_KV, 0u, 0u, b0, key, bk0->vals[0]};
                 gno61_push_undo(rt, u);
             }
-            bk0->keys[0] = GNO_KEY_TOMB;
-            bk0->vals[0] = 0ULL;
+            bk0->keys[0] = GNO_KEY_TOMB; bk0->vals[0] = 0ULL;
             gno61_mark_dirty(rt, b0, 0u);
-            *status_out = 1u;
-            *ret_out = 1ULL;
-            return;
+            *status_out = 1u; *ret_out = 1ULL; return;
         }
     }
 
@@ -346,22 +321,11 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
             uint32_t b = (step == 0u) ? b0 : gno61_probe_next(b0, step, mask, use_quad);
             GnoBucket64_61 *bk = &buckets[b];
             unsigned m = gno61_match4_u64(bk->keys, key);
-            if (m) {
-                unsigned s = (unsigned)__builtin_ctz(m);
-                *status_out = 1u;
-                *ret_out = bk->vals[s];
-                return;
-            }
-            if (gno61_match4_u64(bk->keys, GNO_KEY_EMPTY)) {
-                *status_out = 0u;
-                *ret_out = 0ULL;
-                return;
-            }
+            if (m) { *status_out = 1u; *ret_out = bk->vals[(unsigned)__builtin_ctz(m)]; return; }
+            if (gno61_match4_u64(bk->keys, GNO_KEY_EMPTY)) { *status_out = 0u; *ret_out = 0ULL; return; }
             rt->overflow_probes++;
         }
-        *status_out = 0u;
-        *ret_out = 0ULL;
-        return;
+        *status_out = 0u; *ret_out = 0ULL; return;
     }
 
     if (opcode == GNO_OP_PUT || opcode == GNO_OP_ADD) {
@@ -378,41 +342,20 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
                     GnoUndoRec61 u = {UNDO61_KV, (uint8_t)s, 0u, b, key, old_v};
                     gno61_push_undo(rt, u);
                 }
-                if (opcode == GNO_OP_PUT) {
-                    bk->vals[s] = op->val;
-                    *status_out = 1u;
-                    *ret_out = 0ULL;
-                } else {
-                    uint64_t nv = old_v + op->val;
-                    bk->vals[s] = nv;
-                    *status_out = 1u;
-                    *ret_out = nv;
-                }
-                gno61_mark_dirty(rt, b, s);
-                return;
+                if (opcode == GNO_OP_PUT) { bk->vals[s] = op->val; *status_out = 1u; *ret_out = 0ULL; }
+                else { uint64_t nv = old_v + op->val; bk->vals[s] = nv; *status_out = 1u; *ret_out = nv; }
+                gno61_mark_dirty(rt, b, s); return;
             }
             if (!have_tomb) {
                 unsigned tm = gno61_match4_u64(bk->keys, GNO_KEY_TOMB);
-                if (tm) {
-                    have_tomb = 1;
-                    tomb_b = b;
-                    tomb_s = (unsigned)__builtin_ctz(tm);
-                }
+                if (tm) { have_tomb = 1; tomb_b = b; tomb_s = (unsigned)__builtin_ctz(tm); }
             }
             unsigned em = gno61_match4_u64(bk->keys, GNO_KEY_EMPTY);
             if (em) {
-                uint32_t ins_b, ins_s;
-                uint64_t prev_k;
-                if (have_tomb) {
-                    ins_b = tomb_b;
-                    ins_s = tomb_s;
-                    prev_k = GNO_KEY_TOMB;
-                    rt->tombstones_reclaimed++;
-                } else {
-                    ins_b = b;
-                    ins_s = (unsigned)__builtin_ctz(em);
-                    prev_k = GNO_KEY_EMPTY;
-                }
+                uint32_t ins_b = have_tomb ? tomb_b : b;
+                uint32_t ins_s = have_tomb ? tomb_s : (unsigned)__builtin_ctz(em);
+                uint64_t prev_k = have_tomb ? GNO_KEY_TOMB : GNO_KEY_EMPTY;
+                if (have_tomb) rt->tombstones_reclaimed++;
                 if (__builtin_expect(rt->in_tx, 0)) {
                     GnoUndoRec61 u = {UNDO61_KV, (uint8_t)ins_s, 0u, ins_b, prev_k, 0ULL};
                     gno61_push_undo(rt, u);
@@ -420,9 +363,7 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
                 buckets[ins_b].keys[ins_s] = key;
                 buckets[ins_b].vals[ins_s] = op->val;
                 gno61_mark_dirty(rt, ins_b, ins_s);
-                *status_out = 1u;
-                *ret_out = (opcode == GNO_OP_PUT) ? 0ULL : op->val;
-                return;
+                *status_out = 1u; *ret_out = (opcode == GNO_OP_PUT) ? 0ULL : op->val; return;
             }
             rt->overflow_probes++;
         }
@@ -435,13 +376,9 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
             buckets[tomb_b].vals[tomb_s] = op->val;
             gno61_mark_dirty(rt, tomb_b, tomb_s);
             rt->tombstones_reclaimed++;
-            *status_out = 1u;
-            *ret_out = (opcode == GNO_OP_PUT) ? 0ULL : op->val;
-            return;
+            *status_out = 1u; *ret_out = (opcode == GNO_OP_PUT) ? 0ULL : op->val; return;
         }
-        *status_out = 0u;
-        *ret_out = 0ULL;
-        return;
+        *status_out = 0u; *ret_out = 0ULL; return;
     }
 
     if (opcode == GNO_OP_CAS) {
@@ -459,28 +396,16 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
                     }
                     bk->vals[s] = op->val;
                     gno61_mark_dirty(rt, b, s);
-                    rt->cas_ok++;
-                    *status_out = 1u;
-                    *ret_out = cur;
+                    rt->cas_ok++; *status_out = 1u; *ret_out = cur;
                 } else {
-                    rt->cas_fail++;
-                    *status_out = 0u;
-                    *ret_out = cur;
+                    rt->cas_fail++; *status_out = 0u; *ret_out = cur;
                 }
                 return;
             }
-            if (gno61_match4_u64(bk->keys, GNO_KEY_EMPTY)) {
-                rt->cas_fail++;
-                *status_out = 0u;
-                *ret_out = 0ULL;
-                return;
-            }
+            if (gno61_match4_u64(bk->keys, GNO_KEY_EMPTY)) { rt->cas_fail++; *status_out = 0u; *ret_out = 0ULL; return; }
             rt->overflow_probes++;
         }
-        rt->cas_fail++;
-        *status_out = 0u;
-        *ret_out = 0ULL;
-        return;
+        rt->cas_fail++; *status_out = 0u; *ret_out = 0ULL; return;
     }
 
     if (opcode == GNO_OP_DEL) {
@@ -494,48 +419,31 @@ static inline __attribute__((always_inline)) void gno61_exec_kv_op(
                     GnoUndoRec61 u = {UNDO61_KV, (uint8_t)s, 0u, b, key, bk->vals[s]};
                     gno61_push_undo(rt, u);
                 }
-                bk->keys[s] = GNO_KEY_TOMB;
-                bk->vals[s] = 0ULL;
+                bk->keys[s] = GNO_KEY_TOMB; bk->vals[s] = 0ULL;
                 gno61_mark_dirty(rt, b, s);
-                *status_out = 1u;
-                *ret_out = 1ULL;
-                return;
+                *status_out = 1u; *ret_out = 1ULL; return;
             }
-            if (gno61_match4_u64(bk->keys, GNO_KEY_EMPTY)) {
-                *status_out = 0u;
-                *ret_out = 0ULL;
-                return;
-            }
+            if (gno61_match4_u64(bk->keys, GNO_KEY_EMPTY)) { *status_out = 0u; *ret_out = 0ULL; return; }
             rt->overflow_probes++;
         }
-        *status_out = 0u;
-        *ret_out = 0ULL;
-        return;
+        *status_out = 0u; *ret_out = 0ULL; return;
     }
-    *status_out = 0u;
-    *ret_out = 0ULL;
+    *status_out = 0u; *ret_out = 0ULL;
 }
 
-static uint32_t gno61_estimate_unique_pct(
-    const GnoOp60 *ops, uint32_t n_ops, uint32_t mask
-) {
+static uint32_t gno61_estimate_unique_pct(const GnoOp60 *ops, uint32_t n_ops, uint32_t mask) {
     uint64_t bloom[8] = {0};
-    uint32_t sampled = 0u;
-    uint32_t unique = 0u;
+    uint32_t sampled = 0u, unique = 0u;
     uint32_t start = (n_ops > 1024u) ? (n_ops / 3u) : 0u;
     for (uint32_t i = start; i < n_ops && sampled < 256u; i++) {
         if (ops[i].opcode > GNO_OP_DEL) continue;
         uint32_t b = (uint32_t)gno61_splitmix64(ops[i].key) & mask;
         uint32_t idx = (b ^ (b >> 9)) & 511u;
         uint64_t bit = 1ULL << (idx & 63u);
-        if (!(bloom[idx >> 6] & bit)) {
-            bloom[idx >> 6] |= bit;
-            unique++;
-        }
+        if (!(bloom[idx >> 6] & bit)) { bloom[idx >> 6] |= bit; unique++; }
         sampled++;
     }
-    if (sampled == 0u) return 0u;
-    return (unique * 100u) / sampled;
+    return sampled ? ((unique * 100u) / sampled) : 0u;
 }
 
 static __attribute__((noinline)) uint64_t gno61_run_k1_lin(
@@ -544,11 +452,9 @@ static __attribute__((noinline)) uint64_t gno61_run_k1_lin(
     const uint32_t mask = rt->mask;
     for (uint32_t j = 0u; j < run_len; j++) {
         uint32_t idx = start_idx + j;
-        const GnoOp60 *op = &ops[idx];
-        uint32_t b0 = (uint32_t)gno61_splitmix64(op->key) & mask;
-        uint8_t st = 0u;
-        uint64_t rv = 0ULL;
-        gno61_exec_kv_op(rt, op, b0, 0, &st, &rv);
+        uint32_t b0 = (uint32_t)gno61_splitmix64(ops[idx].key) & mask;
+        uint8_t st = 0u; uint64_t rv = 0ULL;
+        gno61_exec_kv_op(rt, &ops[idx], b0, 0, &st, &rv);
         out_hash = gno61_fnv1a_u64(out_hash, ((uint64_t)idx << 8) | (uint64_t)st);
         out_hash = gno61_fnv1a_u64(out_hash, rv);
     }
@@ -561,11 +467,9 @@ static __attribute__((noinline)) uint64_t gno61_run_k1_quad(
     const uint32_t mask = rt->mask;
     for (uint32_t j = 0u; j < run_len; j++) {
         uint32_t idx = start_idx + j;
-        const GnoOp60 *op = &ops[idx];
-        uint32_t b0 = (uint32_t)gno61_splitmix64(op->key) & mask;
-        uint8_t st = 0u;
-        uint64_t rv = 0ULL;
-        gno61_exec_kv_op(rt, op, b0, 1, &st, &rv);
+        uint32_t b0 = (uint32_t)gno61_splitmix64(ops[idx].key) & mask;
+        uint8_t st = 0u; uint64_t rv = 0ULL;
+        gno61_exec_kv_op(rt, &ops[idx], b0, 1, &st, &rv);
         out_hash = gno61_fnv1a_u64(out_hash, ((uint64_t)idx << 8) | (uint64_t)st);
         out_hash = gno61_fnv1a_u64(out_hash, rv);
     }
@@ -579,20 +483,16 @@ static __attribute__((noinline)) uint64_t gno61_run_pipe(
     const uint32_t mask = rt->mask;
     GnoBucket64_61 *buckets = rt->buckets;
     if (K > 16u) K = 16u;
-    uint32_t cur_b0[16];
-    uint32_t nxt_b0[16];
-
+    uint32_t cur_b0[16], nxt_b0[16];
     uint32_t first_cnt = (run_len < K) ? run_len : K;
     for (uint32_t i = 0u; i < first_cnt; i++) {
         uint32_t b = (uint32_t)gno61_splitmix64(ops[start_idx + i].key) & mask;
         cur_b0[i] = b;
         _mm_prefetch((const char *)&buckets[b], _MM_HINT_T0);
     }
-
     for (uint32_t base = 0u; base < run_len; base += K) {
         uint32_t cnt = (base + K <= run_len) ? K : (run_len - base);
-        uint32_t nxt_base = base + K;
-        uint32_t nxt_cnt = 0u;
+        uint32_t nxt_base = base + K, nxt_cnt = 0u;
         if (nxt_base < run_len) {
             nxt_cnt = (nxt_base + K <= run_len) ? K : (run_len - nxt_base);
             for (uint32_t i = 0u; i < nxt_cnt; i++) {
@@ -602,30 +502,19 @@ static __attribute__((noinline)) uint64_t gno61_run_pipe(
             }
         }
         rt->prefetch_batches++;
-
         uint32_t prev_b = 0xFFFFFFFFu;
         for (uint32_t j = 0u; j < cnt; j++) {
             uint32_t idx = start_idx + base + j;
-            const GnoOp60 *op = &ops[idx];
             uint32_t bj = cur_b0[j];
-            if (j > 0u && bj == prev_b) {
-                rt->hazard_reprobes++;
-            }
+            if (j > 0u && bj == prev_b) rt->hazard_reprobes++;
             prev_b = bj;
-            uint8_t st = 0u;
-            uint64_t rv = 0ULL;
-            if (use_quad) {
-                gno61_exec_kv_op(rt, op, bj, 1, &st, &rv);
-            } else {
-                gno61_exec_kv_op(rt, op, bj, 0, &st, &rv);
-            }
+            uint8_t st = 0u; uint64_t rv = 0ULL;
+            if (use_quad) gno61_exec_kv_op(rt, &ops[idx], bj, 1, &st, &rv);
+            else gno61_exec_kv_op(rt, &ops[idx], bj, 0, &st, &rv);
             out_hash = gno61_fnv1a_u64(out_hash, ((uint64_t)idx << 8) | (uint64_t)st);
             out_hash = gno61_fnv1a_u64(out_hash, rv);
         }
-
-        for (uint32_t i = 0u; i < nxt_cnt; i++) {
-            cur_b0[i] = nxt_b0[i];
-        }
+        for (uint32_t i = 0u; i < nxt_cnt; i++) cur_b0[i] = nxt_b0[i];
     }
     return out_hash;
 }
@@ -649,9 +538,7 @@ static uint64_t gno61_compute_ipc_hash(const GnoIpcRing61 *ipc) {
         h = gno61_fnv1a_u64(h, (uint64_t)a);
         h = gno61_fnv1a_u64(h, (uint64_t)ipc[a].len);
         h = gno61_fnv1a_u64(h, (uint64_t)ipc[a].drops);
-        for (uint32_t i = 0u; i < ipc[a].len; i++) {
-            h = gno61_fnv1a_u64(h, ipc[a].items[i]);
-        }
+        for (uint32_t i = 0u; i < ipc[a].len; i++) h = gno61_fnv1a_u64(h, ipc[a].items[i]);
     }
     return h;
 }
@@ -669,7 +556,6 @@ int gno_v61_run_trace(
 
     GnoRuntime61 rt;
     memset(&rt, 0, sizeof(rt));
-
     rt.n_buckets = gno61_choose_buckets(est_unique_keys, cfg);
     rt.mask = rt.n_buckets - 1u;
 
@@ -681,10 +567,7 @@ int gno_v61_run_trace(
 
     size_t table_bytes = (size_t)rt.n_buckets * sizeof(GnoBucket64_61);
     if (posix_memalign((void **)&rt.buckets, 64, table_bytes) != 0) return -1;
-    if (posix_memalign((void **)&rt.snap_buckets, 64, table_bytes) != 0) {
-        free(rt.buckets);
-        return -1;
-    }
+    if (posix_memalign((void **)&rt.snap_buckets, 64, table_bytes) != 0) { free(rt.buckets); return -1; }
     memset(rt.buckets, 0, table_bytes);
     memset(rt.snap_buckets, 0, table_bytes);
 
@@ -696,59 +579,42 @@ int gno_v61_run_trace(
     rt.undo_buf     = (GnoUndoRec61 *)malloc((size_t)rt.undo_cap * sizeof(GnoUndoRec61));
 
     if (!rt.bucket_dirty || !rt.dirty_list || !rt.ipc || !rt.snap_ipc || !rt.undo_buf) {
-        free(rt.buckets);
-        free(rt.snap_buckets);
-        free(rt.bucket_dirty);
-        free(rt.dirty_list);
-        free(rt.ipc);
-        free(rt.snap_ipc);
-        free(rt.undo_buf);
+        free(rt.buckets); free(rt.snap_buckets); free(rt.bucket_dirty);
+        free(rt.dirty_list); free(rt.ipc); free(rt.snap_ipc); free(rt.undo_buf);
         return -1;
     }
 
     double t_start = gno61_now_us();
-
     uint32_t req_k = (cfg && cfg->prefetch_k >= 1u) ? cfg->prefetch_k : 8u;
     uint32_t l2_gate_kb = cfg ? cfg->l2_gate_kb : 1024u;
     uint32_t reuse_thresh = cfg ? cfg->reuse_thresh_pct : 65u;
     uint32_t unique_pct = gno61_estimate_unique_pct(ops, n_ops, rt.mask);
 
     uint32_t eff_k = 1u;
-    if (req_k > 1u &&
-        table_bytes >= (size_t)l2_gate_kb * 1024u &&
-        unique_pct >= reuse_thresh) {
+    if (req_k > 1u && table_bytes >= (size_t)l2_gate_kb * 1024u && unique_pct >= reuse_thresh) {
         eff_k = req_k;
     }
 
     uint64_t out_hash = GNO_FNV_BASIS;
-    double ckpt_us = 0.0;
-    double recover_us = 0.0;
+    double ckpt_us = 0.0, recover_us = 0.0;
 
     uint32_t i = 0u;
     while (i < n_ops) {
         if (ops[i].opcode <= GNO_OP_DEL) {
             uint32_t j = i;
-            while (j < n_ops && ops[j].opcode <= GNO_OP_DEL) {
-                j++;
-            }
+            while (j < n_ops && ops[j].opcode <= GNO_OP_DEL) j++;
             uint32_t run_len = j - i;
             if (eff_k <= 1u || run_len < eff_k) {
-                if (rt.use_quad) {
-                    out_hash = gno61_run_k1_quad(&rt, ops, i, run_len, out_hash);
-                } else {
-                    out_hash = gno61_run_k1_lin(&rt, ops, i, run_len, out_hash);
-                }
+                out_hash = rt.use_quad ? gno61_run_k1_quad(&rt, ops, i, run_len, out_hash)
+                                       : gno61_run_k1_lin(&rt, ops, i, run_len, out_hash);
             } else {
                 out_hash = gno61_run_pipe(&rt, ops, i, run_len, eff_k, (int)rt.use_quad, out_hash);
             }
             i = j;
             continue;
         }
-
         const GnoOp60 *op = &ops[i];
-        uint8_t st = 1u;
-        uint64_t rv = 0ULL;
-
+        uint8_t st = 1u; uint64_t rv = 0ULL;
         switch (op->opcode) {
             case GNO_OP_IPC_PUSH: {
                 uint16_t dst = (uint16_t)(op->flags & 63u);
@@ -756,64 +622,21 @@ int gno_v61_run_trace(
                 GnoIpcRing61 *ring = &rt.ipc[dst];
                 if (ring->len < GNO_V60_IPC_CAP) {
                     ring->items[ring->len++] = entry;
-                    if (__builtin_expect(rt.in_tx, 0)) {
-                        GnoUndoRec61 u = {UNDO61_IPC_PUSH, 0u, dst, 0u, 0ULL, 0ULL};
-                        gno61_push_undo(&rt, u);
-                    }
-                    rt.ipc_pushed++;
-                    st = 1u;
-                    rv = (uint64_t)ring->len;
+                    if (__builtin_expect(rt.in_tx, 0)) gno61_push_undo(&rt, (GnoUndoRec61){UNDO61_IPC_PUSH, 0u, dst, 0u, 0ULL, 0ULL});
+                    rt.ipc_pushed++; st = 1u; rv = (uint64_t)ring->len;
                 } else {
                     ring->drops++;
-                    if (__builtin_expect(rt.in_tx, 0)) {
-                        GnoUndoRec61 u = {UNDO61_IPC_DROP, 0u, dst, 0u, 0ULL, 0ULL};
-                        gno61_push_undo(&rt, u);
-                    }
-                    rt.ipc_dropped++;
-                    st = 0u;
-                    rv = (uint64_t)GNO_V60_IPC_CAP;
+                    if (__builtin_expect(rt.in_tx, 0)) gno61_push_undo(&rt, (GnoUndoRec61){UNDO61_IPC_DROP, 0u, dst, 0u, 0ULL, 0ULL});
+                    rt.ipc_dropped++; st = 0u; rv = (uint64_t)GNO_V60_IPC_CAP;
                 }
                 break;
             }
-            case GNO_OP_TX_BEGIN:
-                rt.in_tx = 1;
-                rt.undo_len = 0u;
-                st = 1u;
-                rv = (uint64_t)op->tx_id;
-                break;
-            case GNO_OP_TX_COMMIT:
-                rt.in_tx = 0;
-                rt.undo_len = 0u;
-                rt.tx_commits++;
-                st = 1u;
-                rv = (uint64_t)op->tx_id;
-                break;
-            case GNO_OP_TX_ABORT:
-                gno61_tx_abort_internal(&rt);
-                rt.tx_aborts++;
-                st = 1u;
-                rv = (uint64_t)op->tx_id;
-                break;
-            case GNO_OP_SNAPSHOT: {
-                double tc0 = gno61_now_us();
-                gno61_snapshot_internal(&rt);
-                ckpt_us += (gno61_now_us() - tc0);
-                st = 1u;
-                rv = op->aux;
-                break;
-            }
-            case GNO_OP_CRASH_RECOVER: {
-                double tr0 = gno61_now_us();
-                gno61_recover_internal(&rt);
-                recover_us += (gno61_now_us() - tr0);
-                st = 1u;
-                rv = op->aux;
-                break;
-            }
-            default:
-                st = 0u;
-                rv = 0ULL;
-                break;
+            case GNO_OP_TX_BEGIN: rt.in_tx = 1; rt.undo_len = 0u; rv = (uint64_t)op->tx_id; break;
+            case GNO_OP_TX_COMMIT: rt.in_tx = 0; rt.undo_len = 0u; rt.tx_commits++; rv = (uint64_t)op->tx_id; break;
+            case GNO_OP_TX_ABORT: gno61_tx_abort_internal(&rt); rt.tx_aborts++; rv = (uint64_t)op->tx_id; break;
+            case GNO_OP_SNAPSHOT: { double tc0 = gno61_now_us(); gno61_snapshot_internal(&rt); ckpt_us += (gno61_now_us() - tc0); rv = op->aux; break; }
+            case GNO_OP_CRASH_RECOVER: { double tr0 = gno61_now_us(); gno61_recover_internal(&rt); recover_us += (gno61_now_us() - tr0); rv = op->aux; break; }
+            default: st = 0u; rv = 0ULL; break;
         }
         out_hash = gno61_fnv1a_u64(out_hash, ((uint64_t)i << 8) | (uint64_t)st);
         out_hash = gno61_fnv1a_u64(out_hash, rv);
@@ -822,7 +645,6 @@ int gno_v61_run_trace(
 
     double elapsed_us = gno61_now_us() - t_start;
     if (elapsed_us < 1e-6) elapsed_us = 1e-6;
-
     uint64_t kv_hash = gno61_compute_kv_hash(rt.buckets, rt.n_buckets);
     uint64_t ipc_hash = gno61_compute_ipc_hash(rt.ipc);
     uint64_t final_hash = gno61_splitmix64(kv_hash ^ gno61_rotl64(ipc_hash, 21u) ^ gno61_rotl64(out_hash, 43u));
@@ -833,8 +655,7 @@ int gno_v61_run_trace(
     out->base.table_buckets = rt.n_buckets;
     out->base.prefetch_k_used = eff_k;
     out->base.elapsed_us = elapsed_us;
-    out->base.exec_us = elapsed_us - ckpt_us - recover_us;
-    if (out->base.exec_us < 0.0) out->base.exec_us = 0.0;
+    out->base.exec_us = (elapsed_us > ckpt_us + recover_us) ? (elapsed_us - ckpt_us - recover_us) : 0.0;
     out->base.ckpt_us = ckpt_us;
     out->base.recover_us = recover_us;
     out->base.m_ops_per_sec = (double)n_ops / elapsed_us;
@@ -861,12 +682,7 @@ int gno_v61_run_trace(
     out->slot0_fast_hits = rt.slot0_fast_hits;
     out->dirty_list_peak = rt.dirty_list_peak;
 
-    free(rt.buckets);
-    free(rt.snap_buckets);
-    free(rt.bucket_dirty);
-    free(rt.dirty_list);
-    free(rt.ipc);
-    free(rt.snap_ipc);
-    free(rt.undo_buf);
+    free(rt.buckets); free(rt.snap_buckets); free(rt.bucket_dirty);
+    free(rt.dirty_list); free(rt.ipc); free(rt.snap_ipc); free(rt.undo_buf);
     return 0;
 }
