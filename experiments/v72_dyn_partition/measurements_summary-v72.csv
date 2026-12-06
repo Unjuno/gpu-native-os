@@ -1,0 +1,16 @@
+regime,scheduler,samples,p50_us,p95_us,p99_us,speedup,atomic_ops,stolen_tasks,w0_tasks,w1_tasks
+uniform_8asid,seq_1t,12,5377.62,9758.92,9815.55,1.0,0,0,8192,0
+uniform_8asid,static_spatial,12,5363.89,7891.9,7931.0,1.0,0,0,4096,4096
+uniform_8asid,atomic_fine_b1,12,4474.84,7919.33,9686.17,1.2,8194,0,4951,3240
+uniform_8asid,dyn_steal_b16,12,5025.16,6572.92,7137.63,1.07,516,760,4552,3640
+uniform_8asid,dyn_steal_b64,12,4943.66,10446.08,12418.87,1.09,132,1440,4992,3200
+skewed_2elephant_6mouse,seq_1t,12,5461.49,8302.06,8833.47,1.0,0,0,8192,0
+skewed_2elephant_6mouse,static_spatial,12,3885.05,7329.48,7770.63,1.41,0,0,7808,384
+skewed_2elephant_6mouse,atomic_fine_b1,12,4546.71,11202.42,12435.49,1.2,8194,0,6056,2136
+skewed_2elephant_6mouse,dyn_steal_b16,12,5649.15,10271.41,10463.06,0.97,516,2000,5808,2384
+skewed_2elephant_6mouse,dyn_steal_b64,12,4936.36,11566.78,13098.23,1.11,132,2592,5216,2976
+micro_task_storm,seq_1t,12,41.14,44.73,48.17,1.0,0,0,8576,0
+micro_task_storm,static_spatial,12,41.17,4124.43,4307.08,1.0,0,0,8320,256
+micro_task_storm,atomic_fine_b1,12,3522.57,6855.62,7293.86,0.01,8578,0,7403,1172
+micro_task_storm,dyn_steal_b16,12,49.76,54.44,56.31,0.83,540,4000,4320,4256
+micro_task_storm,dyn_steal_b64,12,28.45,28.8,28.96,1.45,138,4032,4288,4288
