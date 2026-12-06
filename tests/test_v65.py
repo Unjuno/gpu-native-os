@@ -58,24 +58,29 @@ class TestV65Adapt(unittest.TestCase):
     def test_v65_matches_v64_cross_version(self) -> None:
         """v6.5 must match unmodified v6.4 bit-for-bit at larger scale (N=36,864) across all 3 regimes."""
         from experiments.v64.runtime import GnoV64NativeKernel
+        v65_res = {}
+        for regime in (0, 1, 2):
+            v65_res[regime] = self.k.run_adapt_bench(
+                mode="v65_adapt",
+                workers=2,
+                n_ops=36_864,
+                regime=regime,
+                seed=4001,
+                config={"union_filter": 1, "adapt_union": 1, "wave_read_batch": 1},
+            )
+        self.k.close()
         k64 = GnoV64NativeKernel()
         try:
             for regime in (0, 1, 2):
                 r64 = k64.run_pipe_bench(mode="v64_pipe", workers=2, n_ops=36_864, regime=regime, seed=4001)
-                r65 = self.k.run_adapt_bench(
-                    mode="v65_adapt",
-                    workers=2,
-                    n_ops=36_864,
-                    regime=regime,
-                    seed=4001,
-                    config={"union_filter": 1, "adapt_union": 1, "wave_read_batch": 1},
-                )
+                r65 = v65_res[regime]
                 for key in ("read_xor_64", "ipc_xor_64", "recovered_xor_64", "committed_writes", "aborted_writes", "fault_cnt", "cap_fault_cnt"):
                     self.assertEqual(r65[key], r64[key], f"v65 vs v64 mismatch regime={regime} key={key}")
                 self.assertEqual(r65["written_bytes"], r64["written_bytes"])
                 self.assertGreater(r65["wave_read_flushes"], 0)
         finally:
             k64.close()
+            self.__class__.k = GnoV65NativeKernel()
 
     def test_cuda_megakernel_v65_emitter(self) -> None:
         with tempfile.TemporaryDirectory() as td:
