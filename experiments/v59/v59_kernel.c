@@ -1,6 +1,6 @@
 /* GPU-Native OS v5.9 Kernel (`GNO-HOIST`):
- * Loop-Hoisted Branchless SIMD4 Probing (noinline per-mode loops, zero per-op branch & zero I-cache bloat)
- * + Hybrid SoA `sector_bm` (8 KiB) + 8B `ExecMeta59` (8 KiB) + 128B L1 `dense_bm` Guard.
+ * Loop-Hoisted Branchless SIMD4 Probing (`noinline` per-mode loops) +
+ * Hybrid SoA `sector_bm` (8 KiB) + 8B `ExecMeta59` (8 KiB) + 128B L1 `dense_bm` Guard.
  */
 #define _POSIX_C_SOURCE 200809L
 #include <stdint.h>
@@ -190,9 +190,6 @@ static inline uint32_t derive_ipc_base_key59(const V59Op *tx_ops, uint32_t tx_le
     return (pg << 9) | off;
 }
 
-/* ============================================================================
- * Mode 0: POSIX 4 KiB CoW + CRIU + Double-Copy Pipe IPC (1T)
- * ============================================================================ */
 typedef struct {
     GnoHoistIpcDesc desc;
     uint64_t        payload[GNO_HOIST_SLICE_WORDS];
@@ -456,9 +453,6 @@ static void run_posix_v59(const V59Workload *w, GnoHoistBenchResult *res) {
     res->aborted_writes = abort_w;
 }
 
-/* ============================================================================
- * DensePage59 + Hybrid SoA sector_bm (8 KiB) + 8B ExecMeta59 (8 KiB) + 64B Bucket4_59
- * ============================================================================ */
 typedef struct {
     uint64_t vals[GNO_HOIST_WORDS_PER_PAGE];
     uint64_t dirty_bm[8];
@@ -647,7 +641,7 @@ static inline __attribute__((always_inline)) int pa59_sparse_probe_impl(
 
 static inline __attribute__((always_inline)) uint64_t pa59_read_with_parent_impl(
     const V59Workload *w, const PackedArena59 *pa, const PackedArena59 *parent_pa,
-    uint32_t rk, uint32_t filter_gran, const int pa_quad, const int parent_quad
+    uint32_t rk, uint32_t filter_gran, const int is_quad, const int parent_quad
 ) {
     uint32_t pg = rk >> 9;
     uint32_t off = rk & 511u;
@@ -655,8 +649,7 @@ static inline __attribute__((always_inline)) uint64_t pa59_read_with_parent_impl
     uint32_t pword = pg >> 6;
     if (pa) {
         if (__builtin_expect((pa->dense_bm[pword] & pbit) != 0ULL, 0)) {
-            uint32_t di = pa->emeta[pg].dense_idx_p1;
-            return pa->dense_pool[di - 1u].vals[off];
+            return pa->dense_pool[pa->emeta[pg].dense_idx_p1 - 1u].vals[off];
         }
         int may_hit;
         if (__builtin_expect(filter_gran == GNO_HOIST_FILTER_SECTOR64, 1)) {
@@ -668,13 +661,12 @@ static inline __attribute__((always_inline)) uint64_t pa59_read_with_parent_impl
         }
         if (may_hit) {
             uint64_t v = 0;
-            if (pa59_sparse_probe_impl(pa, rk, &v, pa_quad)) return v;
+            if (pa59_sparse_probe_impl(pa, rk, &v, is_quad)) return v;
         }
     }
     if (parent_pa) {
         if (__builtin_expect((parent_pa->dense_bm[pword] & pbit) != 0ULL, 0)) {
-            uint32_t di = parent_pa->emeta[pg].dense_idx_p1;
-            return parent_pa->dense_pool[di - 1u].vals[off];
+            return parent_pa->dense_pool[parent_pa->emeta[pg].dense_idx_p1 - 1u].vals[off];
         }
         int may_hit;
         if (__builtin_expect(filter_gran == GNO_HOIST_FILTER_SECTOR64, 1)) {
@@ -1257,16 +1249,11 @@ typedef struct {
     uint64_t old_val;
 } HoistUndo;
 
-/* ============================================================================
- * Loop-Hoisted Specialized Phase 0 Execution (ZERO per-op use_quad branch)
- * ============================================================================ */
-static inline __attribute__((always_inline)) void exec_phase0_impl_v59(V59Shared *sh, uint32_t a, const int is_quad) {
+static inline __attribute__((always_inline)) void exec_phase0_loop_impl(
+    V59Shared *sh, uint32_t a, PackedArena59 *pa, const int is_quad
+) {
     const V59Workload *w = sh->w;
     uint32_t fgran = sh->filter_gran;
-    PackedArena59 *pa = sh->gen1_pa[a];
-    uint32_t est_w = (w->p0_len[a] * 60u) / 100u + 64u;
-    pa59_reset(pa, sh->cfg.hash_fn, est_w, sh->cfg.promote_thresh, sh->cfg.skew_mult, sh->cfg.load_factor_pct, (uint32_t)is_quad);
-
     uint32_t n = w->p0_len[a];
     uint32_t c0 = 6u + 2u * (a - 1u);
     uint32_t c1 = c0 + 1u;
@@ -1350,129 +1337,39 @@ static inline __attribute__((always_inline)) void exec_phase0_impl_v59(V59Shared
     sh->asid_ipc_abort[a] += ipc_abort;
     sh->asid_ipc_us[a] += t_ipc;
     sh->asid_exec_promoted[a] += pa->pages_promoted;
+}
+
+static __attribute__((noinline)) void exec_phase0_loop_lin(V59Shared *sh, uint32_t a, PackedArena59 *pa) {
+    exec_phase0_loop_impl(sh, a, pa, 0);
+}
+static __attribute__((noinline)) void exec_phase0_loop_quad(V59Shared *sh, uint32_t a, PackedArena59 *pa) {
+    exec_phase0_loop_impl(sh, a, pa, 1);
+}
+
+static void exec_phase0_v59(V59Shared *sh, uint32_t a) {
+    PackedArena59 *pa = sh->gen1_pa[a];
+    uint32_t est_w = (sh->w->p0_len[a] * 60u) / 100u + 64u;
+    uint32_t p0_quad = (sh->cfg.probe_step_mode == GNO_HOIST_PROBE_QUAD) ? 1u : 0u;
+    pa59_reset(pa, sh->cfg.hash_fn, est_w, sh->cfg.promote_thresh, sh->cfg.skew_mult, sh->cfg.load_factor_pct, p0_quad);
+    if (p0_quad) exec_phase0_loop_quad(sh, a, pa);
+    else         exec_phase0_loop_lin(sh, a, pa);
+
     atomic_fetch_add_explicit(&sh->p0_dirty_sum, pa59_total_unique_dirty(pa), memory_order_relaxed);
     atomic_fetch_add_explicit(&sh->p0_active_pages_sum, (uint64_t)pa->active_pages, memory_order_relaxed);
     atomic_fetch_add_explicit(&sh->p0_done_cnt, 1u, memory_order_release);
 
+    uint32_t c0 = 6u + 2u * (a - 1u);
     dag_enqueue_v59(sh, a);
     dag_enqueue_v59(sh, c0);
-    dag_enqueue_v59(sh, c1);
+    dag_enqueue_v59(sh, c0 + 1u);
 }
 
-static __attribute__((noinline)) void exec_phase0_lin_v59(V59Shared *sh, uint32_t a) {
-    exec_phase0_impl_v59(sh, a, 0);
-}
-static __attribute__((noinline)) void exec_phase0_quad_v59(V59Shared *sh, uint32_t a) {
-    exec_phase0_impl_v59(sh, a, 1);
-}
-
-/* ============================================================================
- * Loop-Hoisted Specialized Phase 1 Execution (IPC + TX loop, ZERO per-op branch)
- * ============================================================================ */
-static inline __attribute__((always_inline)) void exec_phase1_ipc_impl_v59(
-    V59Shared *sh, uint32_t a, uint32_t fgran, const int sender_quad,
-    uint64_t *out_ipc_xor, uint64_t *out_cap_faults, uint64_t *out_ipc_skips
-) {
-    const V59Workload *w = sh->w;
-    uint64_t ipc_xor = 0, cap_faults = 0, ipc_chunks_skipped = 0;
-    for (HoistRingSeg *seg = sh->rings[a].head; seg; seg = seg->next) {
-        for (uint32_t m = 0; m < seg->count; m++) {
-            const GnoHoistIpcDesc *d = &seg->descs[m];
-            const GnoHoistCapEntry *ce = &sh->caps[d->sender_asid][d->cap_id];
-            if (ce->revoked || ce->gen_tag != d->gen_tag || !(ce->perms & GNO_HOIST_CAP_R)) {
-                cap_faults++;
-                continue;
-            }
-            uint64_t acc = 0;
-            uint64_t key_hi = ((uint64_t)a << 48) | ((uint64_t)d->cap_id << 32);
-            uint32_t pg = d->base_key >> 9;
-            uint32_t off = d->base_key & 511u;
-            const PackedArena59 *spa = sh->gen1_pa[d->sender_asid];
-            if (__builtin_expect((spa->dense_bm[pg >> 6] & (1ULL << (pg & 63u))) != 0ULL, 0)) {
-                uint32_t sdi = spa->emeta[pg].dense_idx_p1;
-                acc = xor_slice64_ilp4(key_hi, d->base_key, &spa->dense_pool[sdi - 1u].vals[off]);
-            } else if (fgran == GNO_HOIST_FILTER_SECTOR64) {
-                uint32_t sbm = (uint32_t)((spa->sector_bm[pg] >> (off >> 3)) & 0xFFULL);
-                const uint64_t *rp = w->root_pages[pg];
-                if (sbm == 0u) {
-                    ipc_chunks_skipped += 8ULL;
-                    acc = xor_slice64_ilp4(key_hi, d->base_key, &rp[off]);
-                } else {
-                    for (uint32_t c = 0; c < 8u; c++) {
-                        uint32_t coff = off + (c << 3);
-                        uint32_t cbase = d->base_key + (c << 3);
-                        if (!(sbm & (1u << c))) {
-                            ipc_chunks_skipped++;
-                            for (uint32_t j = 0; j < 8u; j++) {
-                                acc ^= mix64(key_hi | (uint64_t)(cbase + j)) ^ rp[coff + j];
-                            }
-                        } else {
-                            for (uint32_t j = 0; j < 8u; j++) {
-                                uint64_t v = 0;
-                                if (!pa59_sparse_probe_impl(spa, cbase + j, &v, sender_quad)) v = rp[coff + j];
-                                acc ^= mix64(key_hi | (uint64_t)(cbase + j)) ^ v;
-                            }
-                        }
-                    }
-                }
-            } else if (fgran == GNO_HOIST_FILTER_LINE128) {
-                uint32_t lbm = (uint32_t)((spa->sector_bm[pg] >> (off >> 4)) & 0xFULL);
-                const uint64_t *rp = w->root_pages[pg];
-                if (lbm == 0u) {
-                    ipc_chunks_skipped += 4ULL;
-                    acc = xor_slice64_ilp4(key_hi, d->base_key, &rp[off]);
-                } else {
-                    for (uint32_t c = 0; c < 4u; c++) {
-                        uint32_t coff = off + (c << 4);
-                        uint32_t cbase = d->base_key + (c << 4);
-                        if (!(lbm & (1u << c))) {
-                            ipc_chunks_skipped++;
-                            for (uint32_t j = 0; j < 16u; j++) {
-                                acc ^= mix64(key_hi | (uint64_t)(cbase + j)) ^ rp[coff + j];
-                            }
-                        } else {
-                            for (uint32_t j = 0; j < 16u; j++) {
-                                uint64_t v = 0;
-                                if (!pa59_sparse_probe_impl(spa, cbase + j, &v, sender_quad)) v = rp[coff + j];
-                                acc ^= mix64(key_hi | (uint64_t)(cbase + j)) ^ v;
-                            }
-                        }
-                    }
-                }
-            } else if (!(spa->page_dirty_bm[pg >> 6] & (1ULL << (pg & 63u)))) {
-                acc = xor_slice64_ilp4(key_hi, d->base_key, &w->root_pages[pg][off]);
-            } else {
-                for (uint32_t j = 0; j < GNO_HOIST_SLICE_WORDS; j++) {
-                    uint64_t v = pa59_read_with_parent_impl(w, NULL, spa, d->base_key + j, GNO_HOIST_FILTER_PAGE, 0, sender_quad);
-                    acc ^= mix64(key_hi | (uint64_t)(d->base_key + j)) ^ v;
-                }
-            }
-            ipc_xor ^= acc;
-        }
-    }
-    *out_ipc_xor = ipc_xor;
-    *out_cap_faults = cap_faults;
-    *out_ipc_skips = ipc_chunks_skipped;
-}
-
-static __attribute__((noinline)) void exec_phase1_ipc_lin_v59(
-    V59Shared *sh, uint32_t a, uint32_t fgran, uint64_t *ix, uint64_t *cf, uint64_t *sk
-) {
-    exec_phase1_ipc_impl_v59(sh, a, fgran, 0, ix, cf, sk);
-}
-static __attribute__((noinline)) void exec_phase1_ipc_quad_v59(
-    V59Shared *sh, uint32_t a, uint32_t fgran, uint64_t *ix, uint64_t *cf, uint64_t *sk
-) {
-    exec_phase1_ipc_impl_v59(sh, a, fgran, 1, ix, cf, sk);
-}
-
-static inline __attribute__((always_inline)) void exec_phase1_tx_impl_v59(
+static inline __attribute__((always_inline)) void exec_phase1_tx_loop_impl(
     V59Shared *sh, uint32_t a, PackedArena59 *pa, const PackedArena59 *parent_pa,
-    uint32_t fgran, const int pa_quad, const int parent_quad,
-    uint64_t *out_read_xor, uint64_t *out_faults, uint64_t *out_comm_w,
-    uint64_t *out_abort_w, uint64_t *out_slot_undos, double *out_t_ckpt
+    const int is_quad, const int parent_quad
 ) {
     const V59Workload *w = sh->w;
+    uint32_t fgran = sh->filter_gran;
     uint32_t n = w->p1_len[a];
     uint32_t epoch_len = n / GNO_HOIST_NUM_CKPTS;
     if (epoch_len < GNO_HOIST_TX_BATCH) epoch_len = GNO_HOIST_TX_BATCH;
@@ -1495,7 +1392,7 @@ static inline __attribute__((always_inline)) void exec_phase1_tx_impl_v59(
                     faults++;
                 } else {
                     int ex = 0; uint64_t ov = 0;
-                    uint32_t slot = pa59_exec_put_impl(pa, op->raw_key, op->val, w, parent_pa, fgran, &ex, &ov, pa_quad);
+                    uint32_t slot = pa59_exec_put_impl(pa, op->raw_key, op->val, w, parent_pa, fgran, &ex, &ov, is_quad);
                     undo[ulen].raw_key = op->raw_key;
                     undo[ulen].slot = slot;
                     undo[ulen].existed = ex;
@@ -1503,7 +1400,7 @@ static inline __attribute__((always_inline)) void exec_phase1_tx_impl_v59(
                     ulen++;
                 }
             } else {
-                uint64_t v = pa59_read_with_parent_impl(w, pa, parent_pa, op->raw_key, fgran, pa_quad, parent_quad);
+                uint64_t v = pa59_read_with_parent_impl(w, pa, parent_pa, op->raw_key, fgran, is_quad, parent_quad);
                 read_xor ^= mix64(((uint64_t)a << 32) | op->raw_key) ^ v;
             }
         }
@@ -1514,7 +1411,7 @@ static inline __attribute__((always_inline)) void exec_phase1_tx_impl_v59(
                 uint32_t off = rk & 511u;
                 uint64_t rv = undo[u].existed
                     ? undo[u].old_val
-                    : pa59_read_with_parent_impl(w, NULL, parent_pa, rk, fgran, 0, parent_quad);
+                    : pa59_read_with_parent_impl(w, NULL, parent_pa, rk, fgran, is_quad, parent_quad);
                 uint32_t di = pa->emeta[pg].dense_idx_p1;
                 if (di != 0u) {
                     pa->dense_pool[di - 1u].vals[off] = rv;
@@ -1536,31 +1433,23 @@ static inline __attribute__((always_inline)) void exec_phase1_tx_impl_v59(
         }
     }
 
-    *out_read_xor = read_xor;
-    *out_faults = faults;
-    *out_comm_w = comm_w;
-    *out_abort_w = abort_w;
-    *out_slot_undos = slot_undos;
-    *out_t_ckpt = t_ckpt;
+    sh->asid_read_xor[a] ^= read_xor;
+    sh->asid_faults[a] += faults;
+    sh->asid_comm_w[a] += comm_w;
+    sh->asid_abort_w[a] += abort_w;
+    sh->asid_slot_undos[a] += slot_undos;
+    sh->asid_exec_promoted[a] += pa->pages_promoted;
+    sh->asid_ckpt_us[a] += t_ckpt;
 }
 
-static __attribute__((noinline)) void exec_phase1_tx_00_v59(
-    V59Shared *sh, uint32_t a, PackedArena59 *pa, const PackedArena59 *parent_pa, uint32_t fgran,
-    uint64_t *rx, uint64_t *fl, uint64_t *cw, uint64_t *aw, uint64_t *su, double *tc
-) {
-    exec_phase1_tx_impl_v59(sh, a, pa, parent_pa, fgran, 0, 0, rx, fl, cw, aw, su, tc);
+static __attribute__((noinline)) void exec_phase1_tx_ll(V59Shared *sh, uint32_t a, PackedArena59 *pa, const PackedArena59 *p) {
+    exec_phase1_tx_loop_impl(sh, a, pa, p, 0, 0);
 }
-static __attribute__((noinline)) void exec_phase1_tx_10_v59(
-    V59Shared *sh, uint32_t a, PackedArena59 *pa, const PackedArena59 *parent_pa, uint32_t fgran,
-    uint64_t *rx, uint64_t *fl, uint64_t *cw, uint64_t *aw, uint64_t *su, double *tc
-) {
-    exec_phase1_tx_impl_v59(sh, a, pa, parent_pa, fgran, 1, 0, rx, fl, cw, aw, su, tc);
+static __attribute__((noinline)) void exec_phase1_tx_ql(V59Shared *sh, uint32_t a, PackedArena59 *pa, const PackedArena59 *p) {
+    exec_phase1_tx_loop_impl(sh, a, pa, p, 1, 0);
 }
-static __attribute__((noinline)) void exec_phase1_tx_11_v59(
-    V59Shared *sh, uint32_t a, PackedArena59 *pa, const PackedArena59 *parent_pa, uint32_t fgran,
-    uint64_t *rx, uint64_t *fl, uint64_t *cw, uint64_t *aw, uint64_t *su, double *tc
-) {
-    exec_phase1_tx_impl_v59(sh, a, pa, parent_pa, fgran, 1, 1, rx, fl, cw, aw, su, tc);
+static __attribute__((noinline)) void exec_phase1_tx_qq(V59Shared *sh, uint32_t a, PackedArena59 *pa, const PackedArena59 *p) {
+    exec_phase1_tx_loop_impl(sh, a, pa, p, 1, 1);
 }
 
 static void exec_phase1_v59(V59Shared *sh, uint32_t a, PackedArena59 *pa) {
@@ -1568,15 +1457,103 @@ static void exec_phase1_v59(V59Shared *sh, uint32_t a, PackedArena59 *pa) {
     uint32_t fgran = sh->filter_gran;
     uint32_t parent_idx = (a >= GNO_HOIST_GEN1_END) ? (1u + (a - GNO_HOIST_GEN1_END) / 2u) : a;
     const PackedArena59 *parent_pa = sh->gen1_pa[parent_idx];
-    uint32_t parent_quad = parent_pa->use_quad;
+    int p_quad = parent_pa->use_quad ? 1 : 0;
 
     uint64_t ipc_xor = 0, cap_faults = 0, ipc_chunks_skipped = 0;
-    double t_ipc = 0.0, t_ckpt = 0.0;
+    double t_ipc = 0.0;
 
     if (a >= GNO_HOIST_GEN1_END) {
         double ti0 = now_us();
-        if (parent_quad) exec_phase1_ipc_quad_v59(sh, a, fgran, &ipc_xor, &cap_faults, &ipc_chunks_skipped);
-        else             exec_phase1_ipc_lin_v59(sh, a, fgran, &ipc_xor, &cap_faults, &ipc_chunks_skipped);
+        for (HoistRingSeg *seg = sh->rings[a].head; seg; seg = seg->next) {
+            for (uint32_t m = 0; m < seg->count; m++) {
+                const GnoHoistIpcDesc *d = &seg->descs[m];
+                const GnoHoistCapEntry *ce = &sh->caps[d->sender_asid][d->cap_id];
+                if (ce->revoked || ce->gen_tag != d->gen_tag || !(ce->perms & GNO_HOIST_CAP_R)) {
+                    cap_faults++;
+                    continue;
+                }
+                uint64_t acc = 0;
+                uint64_t key_hi = ((uint64_t)a << 48) | ((uint64_t)d->cap_id << 32);
+                uint32_t pg = d->base_key >> 9;
+                uint32_t off = d->base_key & 511u;
+                const PackedArena59 *spa = sh->gen1_pa[d->sender_asid];
+                int sq = spa->use_quad ? 1 : 0;
+                if (__builtin_expect((spa->dense_bm[pg >> 6] & (1ULL << (pg & 63u))) != 0ULL, 0)) {
+                    uint32_t sdi = spa->emeta[pg].dense_idx_p1;
+                    acc = xor_slice64_ilp4(key_hi, d->base_key, &spa->dense_pool[sdi - 1u].vals[off]);
+                } else if (fgran == GNO_HOIST_FILTER_SECTOR64) {
+                    uint32_t sbm = (uint32_t)((spa->sector_bm[pg] >> (off >> 3)) & 0xFFULL);
+                    const uint64_t *rp = w->root_pages[pg];
+                    if (sbm == 0u) {
+                        ipc_chunks_skipped += 8ULL;
+                        acc = xor_slice64_ilp4(key_hi, d->base_key, &rp[off]);
+                    } else {
+                        for (uint32_t c = 0; c < 8u; c++) {
+                            uint32_t coff = off + (c << 3);
+                            uint32_t cbase = d->base_key + (c << 3);
+                            if (!(sbm & (1u << c))) {
+                                ipc_chunks_skipped++;
+                                for (uint32_t j = 0; j < 8u; j++) {
+                                    acc ^= mix64(key_hi | (uint64_t)(cbase + j)) ^ rp[coff + j];
+                                }
+                            } else if (sq) {
+                                for (uint32_t j = 0; j < 8u; j++) {
+                                    uint64_t v = 0;
+                                    if (!pa59_sparse_probe_impl(spa, cbase + j, &v, 1)) v = rp[coff + j];
+                                    acc ^= mix64(key_hi | (uint64_t)(cbase + j)) ^ v;
+                                }
+                            } else {
+                                for (uint32_t j = 0; j < 8u; j++) {
+                                    uint64_t v = 0;
+                                    if (!pa59_sparse_probe_impl(spa, cbase + j, &v, 0)) v = rp[coff + j];
+                                    acc ^= mix64(key_hi | (uint64_t)(cbase + j)) ^ v;
+                                }
+                            }
+                        }
+                    }
+                } else if (fgran == GNO_HOIST_FILTER_LINE128) {
+                    uint32_t lbm = (uint32_t)((spa->sector_bm[pg] >> (off >> 4)) & 0xFULL);
+                    const uint64_t *rp = w->root_pages[pg];
+                    if (lbm == 0u) {
+                        ipc_chunks_skipped += 4ULL;
+                        acc = xor_slice64_ilp4(key_hi, d->base_key, &rp[off]);
+                    } else {
+                        for (uint32_t c = 0; c < 4u; c++) {
+                            uint32_t coff = off + (c << 4);
+                            uint32_t cbase = d->base_key + (c << 4);
+                            if (!(lbm & (1u << c))) {
+                                ipc_chunks_skipped++;
+                                for (uint32_t j = 0; j < 16u; j++) {
+                                    acc ^= mix64(key_hi | (uint64_t)(cbase + j)) ^ rp[coff + j];
+                                }
+                            } else if (sq) {
+                                for (uint32_t j = 0; j < 16u; j++) {
+                                    uint64_t v = 0;
+                                    if (!pa59_sparse_probe_impl(spa, cbase + j, &v, 1)) v = rp[coff + j];
+                                    acc ^= mix64(key_hi | (uint64_t)(cbase + j)) ^ v;
+                                }
+                            } else {
+                                for (uint32_t j = 0; j < 16u; j++) {
+                                    uint64_t v = 0;
+                                    if (!pa59_sparse_probe_impl(spa, cbase + j, &v, 0)) v = rp[coff + j];
+                                    acc ^= mix64(key_hi | (uint64_t)(cbase + j)) ^ v;
+                                }
+                            }
+                        }
+                    }
+                } else if (!(spa->page_dirty_bm[pg >> 6] & (1ULL << (pg & 63u)))) {
+                    acc = xor_slice64_ilp4(key_hi, d->base_key, &w->root_pages[pg][off]);
+                } else {
+                    for (uint32_t j = 0; j < GNO_HOIST_SLICE_WORDS; j++) {
+                        uint64_t v = sq
+                            ? pa59_read_with_parent_impl(w, NULL, spa, d->base_key + j, GNO_HOIST_FILTER_PAGE, 0, 1)
+                            : pa59_read_with_parent_impl(w, NULL, spa, d->base_key + j, GNO_HOIST_FILTER_PAGE, 0, 0);
+                        acc ^= mix64(key_hi | (uint64_t)(d->base_key + j)) ^ v;
+                    }
+                }
+                ipc_xor ^= acc;
+            }
+        }
         t_ipc = now_us() - ti0;
     }
 
@@ -1590,31 +1567,22 @@ static void exec_phase1_v59(V59Shared *sh, uint32_t a, PackedArena59 *pa) {
     }
     pa59_reset(pa, sh->cfg.hash_fn, safe_exp, sh->cfg.promote_thresh, sh->cfg.skew_mult, sh->cfg.load_factor_pct, use_quad);
 
-    uint64_t read_xor = 0, faults = 0, comm_w = 0, abort_w = 0, slot_undos = 0;
     if (!use_quad) {
-        exec_phase1_tx_00_v59(sh, a, pa, parent_pa, fgran, &read_xor, &faults, &comm_w, &abort_w, &slot_undos, &t_ckpt);
-    } else if (!parent_quad) {
-        exec_phase1_tx_10_v59(sh, a, pa, parent_pa, fgran, &read_xor, &faults, &comm_w, &abort_w, &slot_undos, &t_ckpt);
+        exec_phase1_tx_ll(sh, a, pa, parent_pa);
+    } else if (!p_quad) {
+        exec_phase1_tx_ql(sh, a, pa, parent_pa);
     } else {
-        exec_phase1_tx_11_v59(sh, a, pa, parent_pa, fgran, &read_xor, &faults, &comm_w, &abort_w, &slot_undos, &t_ckpt);
+        exec_phase1_tx_qq(sh, a, pa, parent_pa);
     }
 
-    sh->asid_read_xor[a] ^= read_xor;
     sh->asid_ipc_xor[a] ^= ipc_xor;
-    sh->asid_faults[a] += faults;
     sh->asid_cap_faults[a] += cap_faults;
-    sh->asid_comm_w[a] += comm_w;
-    sh->asid_abort_w[a] += abort_w;
-    sh->asid_slot_undos[a] += slot_undos;
-    sh->asid_exec_promoted[a] += pa->pages_promoted;
     sh->asid_filter_ipc_skips[a] += ipc_chunks_skipped;
     sh->asid_ipc_us[a] += t_ipc;
-    sh->asid_ckpt_us[a] += t_ckpt;
 }
 
 static void exec_dag_loop_v59(V59Shared *sh, PackedArena59 *pa) {
     const uint32_t total_tasks = 20u;
-    const uint32_t p0_quad = (sh->cfg.probe_step_mode == GNO_HOIST_PROBE_QUAD) ? 1u : 0u;
     while (1) {
         if (atomic_load_explicit(&sh->dag_done, memory_order_acquire) >= total_tasks) break;
         uint32_t head = atomic_load_explicit(&sh->dag_head, memory_order_acquire);
@@ -1624,30 +1592,20 @@ static void exec_dag_loop_v59(V59Shared *sh, PackedArena59 *pa) {
                                                   memory_order_acq_rel, memory_order_relaxed)) {
             while (!atomic_load_explicit(&sh->dag_ready[head], memory_order_acquire)) {}
             uint32_t task = sh->dag_q[head];
-            if (task & 0x100u) {
-                if (p0_quad) exec_phase0_quad_v59(sh, task & 0xFFu);
-                else         exec_phase0_lin_v59(sh, task & 0xFFu);
-            } else {
-                exec_phase1_v59(sh, task, pa);
-            }
+            if (task & 0x100u) exec_phase0_v59(sh, task & 0xFFu);
+            else exec_phase1_v59(sh, task, pa);
             atomic_fetch_add_explicit(&sh->dag_done, 1u, memory_order_release);
         }
     }
 }
 
-/* ============================================================================
- * Loop-Hoisted Specialized Recovery Replay & Verification
- * ============================================================================ */
-static inline __attribute__((always_inline)) void recover_asid_impl_v59(
-    V59Shared *sh, uint32_t a, PackedArena59 *arena, const int rec_quad, const int parent_quad
+static inline __attribute__((always_inline)) void recover_asid_body_impl(
+    V59Shared *sh, uint32_t a, PackedArena59 *arena, const PackedArena59 *parent_pa,
+    const int is_quad, const int parent_quad
 ) {
     const V59Workload *w = sh->w;
     const HoistCkptChain *ch = &sh->chains[a];
     uint32_t fgran = sh->filter_gran;
-    uint32_t parent_idx = (a >= GNO_HOIST_GEN1_END) ? (1u + (a - GNO_HOIST_GEN1_END) / 2u) : a;
-    const PackedArena59 *parent_pa = sh->gen1_pa[parent_idx];
-
-    pa59_reset(arena, sh->cfg.hash_fn, ch->total_recs, sh->cfg.promote_thresh, sh->cfg.skew_mult, sh->cfg.load_factor_pct, (uint32_t)rec_quad);
     uint64_t promoted = 0, pass0_skipped = 0, rec_probes_skipped = 0;
 
     int can_promote = (sh->cfg.pre_promote_rec && sh->cfg.promote_thresh < 512u &&
@@ -1690,7 +1648,7 @@ static inline __attribute__((always_inline)) void recover_asid_impl_v59(
             const HoistCkptRec *recs = ch->segs[s].recs;
             uint32_t len = ch->segs[s].len;
             for (uint32_t i = 0; i < len; i++) {
-                pa59_rec_put_impl(arena, recs[i].raw_key, recs[i].val, fgran, rec_quad);
+                pa59_rec_put_impl(arena, recs[i].raw_key, recs[i].val, fgran, is_quad);
             }
         }
     } else {
@@ -1701,7 +1659,7 @@ static inline __attribute__((always_inline)) void recover_asid_impl_v59(
                 uint32_t rk = recs[i].raw_key;
                 uint32_t di = arena->emeta[rk >> 9].dense_idx_p1;
                 if (di != 0u) arena->dense_pool[di - 1u].vals[rk & 511u] = recs[i].val;
-                else pa59_rec_put_impl(arena, rk, recs[i].val, fgran, rec_quad);
+                else pa59_rec_put_impl(arena, rk, recs[i].val, fgran, is_quad);
             }
         }
     }
@@ -1753,7 +1711,7 @@ static inline __attribute__((always_inline)) void recover_asid_impl_v59(
                     uint64_t v = 0;
                     int found = 0;
                     if (asbm & sbit) {
-                        found = pa59_sparse_probe_impl(arena, rk, &v, rec_quad);
+                        found = pa59_sparse_probe_impl(arena, rk, &v, is_quad);
                     } else if (a_sbm & bit) {
                         rec_probes_skipped++;
                     }
@@ -1779,26 +1737,29 @@ static inline __attribute__((always_inline)) void recover_asid_impl_v59(
     sh->asid_filter_rec_skips[a] = rec_probes_skipped;
 }
 
-static __attribute__((noinline)) void recover_asid_00_v59(V59Shared *sh, uint32_t a, PackedArena59 *arena) {
-    recover_asid_impl_v59(sh, a, arena, 0, 0);
+static __attribute__((noinline)) void recover_asid_ll(V59Shared *sh, uint32_t a, PackedArena59 *ar, const PackedArena59 *p) {
+    recover_asid_body_impl(sh, a, ar, p, 0, 0);
 }
-static __attribute__((noinline)) void recover_asid_10_v59(V59Shared *sh, uint32_t a, PackedArena59 *arena) {
-    recover_asid_impl_v59(sh, a, arena, 1, 0);
+static __attribute__((noinline)) void recover_asid_ql(V59Shared *sh, uint32_t a, PackedArena59 *ar, const PackedArena59 *p) {
+    recover_asid_body_impl(sh, a, ar, p, 1, 0);
 }
-static __attribute__((noinline)) void recover_asid_11_v59(V59Shared *sh, uint32_t a, PackedArena59 *arena) {
-    recover_asid_impl_v59(sh, a, arena, 1, 1);
+static __attribute__((noinline)) void recover_asid_qq(V59Shared *sh, uint32_t a, PackedArena59 *ar, const PackedArena59 *p) {
+    recover_asid_body_impl(sh, a, ar, p, 1, 1);
 }
 
 static void recover_asid_v59(V59Shared *sh, uint32_t a, PackedArena59 *arena) {
     uint32_t parent_idx = (a >= GNO_HOIST_GEN1_END) ? (1u + (a - GNO_HOIST_GEN1_END) / 2u) : a;
-    uint32_t parent_quad = sh->gen1_pa[parent_idx]->use_quad;
+    const PackedArena59 *parent_pa = sh->gen1_pa[parent_idx];
     uint32_t use_quad = resolve_quad_v59(sh);
     if (sh->cfg.probe_step_mode == GNO_HOIST_PROBE_ADAPTIVE && use_quad) {
         sh->asid_adaptive_quad[a]++;
     }
-    if (!use_quad) recover_asid_00_v59(sh, a, arena);
-    else if (!parent_quad) recover_asid_10_v59(sh, a, arena);
-    else recover_asid_11_v59(sh, a, arena);
+    pa59_reset(arena, sh->cfg.hash_fn, sh->chains[a].total_recs, sh->cfg.promote_thresh,
+               sh->cfg.skew_mult, sh->cfg.load_factor_pct, use_quad);
+
+    if (!use_quad) recover_asid_ll(sh, a, arena, parent_pa);
+    else if (!parent_pa->use_quad) recover_asid_ql(sh, a, arena, parent_pa);
+    else recover_asid_qq(sh, a, arena, parent_pa);
 }
 
 typedef struct {
