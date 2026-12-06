@@ -23,6 +23,9 @@
 #define GNO_FNV_BASIS   0xCBF29CE484222325ULL
 #define GNO_FNV_PRIME   0x100000001B3ULL
 
+/* -------------------------------------------------------------------------
+ * Hashing & Timing Utilities
+ * ------------------------------------------------------------------------- */
 static inline uint64_t gno_splitmix64(uint64_t x) {
     x += 0x9E3779B97F4A7C15ULL;
     x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
@@ -65,18 +68,25 @@ static uint32_t gno_choose_buckets(uint32_t est_unique, const GnoV60Config *cfg)
                       ? cfg->load_factor_pct
                       : 70u;
     uint64_t needed_slots = ((uint64_t)(est_unique ? est_unique : 1024u) * 100ULL + lf - 1ULL) / lf;
+    /* Add extra headroom for tombstones & safety */
     if (needed_slots < 64ULL) needed_slots = 64ULL;
     uint32_t buckets = (uint32_t)((needed_slots + 3ULL) >> 2);
     return gno_next_pow2(buckets < 16u ? 16u : buckets);
 }
 
+/* -------------------------------------------------------------------------
+ * 64-Byte Cache-Line-Aligned 4-Way SIMD Bucket
+ * ------------------------------------------------------------------------- */
 typedef struct __attribute__((aligned(64))) {
-    uint64_t keys[4];
-    uint64_t vals[4];
+    uint64_t keys[4]; /* 0 = EMPTY, UINT64_MAX = TOMB, else LIVE */
+    uint64_t vals[4]; /* exact 64-bit value */
 } GnoBucket64;
 
 _Static_assert(sizeof(GnoBucket64) == 64, "GnoBucket64 must be exactly 64 bytes");
 
+/* -------------------------------------------------------------------------
+ * Undo Log & IPC Ring Structures
+ * ------------------------------------------------------------------------- */
 #define UNDO_KV        0u
 #define UNDO_IPC_PUSH  1u
 #define UNDO_IPC_DROP  2u
@@ -99,8 +109,8 @@ typedef struct {
 typedef struct {
     GnoBucket64 *buckets;
     GnoBucket64 *snap_buckets;
-    uint64_t    *dirty_l0;
-    uint64_t    *dirty_l1;
+    uint64_t    *dirty_l0;     /* 1 bit per slot (4 * n_buckets bits) */
+    uint64_t    *dirty_l1;     /* 1 bit per 64 words of dirty_l0 */
     uint32_t     n_buckets;
     uint32_t     mask;
     uint32_t     l0_words;
@@ -115,6 +125,7 @@ typedef struct {
     uint32_t     undo_len;
     int          in_tx;
 
+    /* Telemetry */
     uint64_t dirty_slots_flushed;
     uint64_t last_ckpt_dirty_slots;
     uint64_t tombstones_reclaimed;
@@ -153,6 +164,7 @@ static inline void gno_push_undo(GnoRuntime *rt, GnoUndoRec rec) {
     rt->undo_buf[rt->undo_len++] = rec;
 }
 
+/* SIMD 4-way 64-bit key match using AVX2 when available, else portable unrolled C */
 static inline unsigned gno_match4_u64(const uint64_t keys[4], uint64_t target) {
 #if defined(__AVX2__)
     __m256i v_keys = _mm256_load_si256((const __m256i *)keys);
@@ -173,6 +185,7 @@ static inline uint32_t gno_probe_next(uint32_t b0, uint32_t step, uint32_t mask,
     if (!use_quad) {
         return (b0 + step) & mask;
     }
+    /* Triangular numbers mod 2^p form an exact bijection over [0, 2^p - 1] */
     uint32_t off = (step * (step + 1u)) >> 1;
     return (b0 + off) & mask;
 }
@@ -186,9 +199,13 @@ static inline void gno_tx_abort_internal(GnoRuntime *rt) {
             rt->buckets[r.bucket_idx].vals[r.slot_idx] = r.old_val;
             gno_mark_slot_dirty(rt, r.bucket_idx, r.slot_idx);
         } else if (r.kind == UNDO_IPC_PUSH) {
-            if (rt->ipc[r.dst_asid].len > 0u) rt->ipc[r.dst_asid].len--;
+            if (rt->ipc[r.dst_asid].len > 0u) {
+                rt->ipc[r.dst_asid].len--;
+            }
         } else if (r.kind == UNDO_IPC_DROP) {
-            if (rt->ipc[r.dst_asid].drops > 0u) rt->ipc[r.dst_asid].drops--;
+            if (rt->ipc[r.dst_asid].drops > 0u) {
+                rt->ipc[r.dst_asid].drops--;
+            }
         }
     }
     rt->in_tx = 0;
@@ -269,6 +286,7 @@ static void gno_recover_internal(GnoRuntime *rt) {
     rt->recoveries_done++;
 }
 
+/* Execute a single KV op with hoisted `use_quad` */
 static inline void gno_exec_kv_op(
     GnoRuntime *rt,
     const GnoOp60 *op,
@@ -367,6 +385,7 @@ static inline void gno_exec_kv_op(
             }
             rt->overflow_probes++;
         }
+        /* Table had tombstones and zero empty slots: reuse first tombstone */
         if (have_tomb) {
             if (rt->in_tx) {
                 GnoUndoRec u = {UNDO_KV, (uint8_t)tomb_s, 0u, tomb_b, GNO_KEY_TOMB, 0ULL};
@@ -458,6 +477,7 @@ static inline void gno_exec_kv_op(
     *ret_out = 0ULL;
 }
 
+/* Loop-hoisted K-way pipelined prefetch KV runner (noinline per probe mode) */
 static __attribute__((noinline)) uint64_t gno_run_kv_pipelined(
     GnoRuntime *rt,
     const GnoOp60 *ops,
@@ -488,6 +508,7 @@ static __attribute__((noinline)) uint64_t gno_run_kv_pipelined(
     uint32_t cur_b0[16];
     uint32_t nxt_b0[16];
 
+    /* Prime Stage 1 for first batch */
     uint32_t first_cnt = (run_len < K) ? run_len : K;
     for (uint32_t i = 0u; i < first_cnt; i++) {
         uint32_t b = (uint32_t)gno_splitmix64(ops[start_idx + i].key) & mask;
@@ -800,7 +821,7 @@ static int gno_run_posix_mode(
     if (snap_fd >= 0) {
         (void)unlink(tmp_path);
         if (ftruncate(snap_fd, (off_t)(n_pages * 4096u)) != 0) {
-            /* ignored */
+            /* fallback ignored */
         }
     }
 
