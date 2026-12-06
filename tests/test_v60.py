@@ -1,7 +1,6 @@
 """Formal Invariant Verification (INV-1..INV-6), ASan/UBSan Gate, and MM-NIG-TS-v2 Tests for GPU-Native OS v6.0."""
 from __future__ import annotations
 
-import math
 import os
 import random
 import subprocess
@@ -11,7 +10,6 @@ import unittest
 from experiments.v60.mm_nig_ts_v2 import (
     FEATURE_DIM,
     HierarchicalNIGModel,
-    KernelConfig,
     MMNIGTSv2,
     build_v60_search_space,
     extract_physical_features,
@@ -27,7 +25,6 @@ from experiments.v60.oracle_v60 import (
     OP_SNAPSHOT,
     OP_TX_ABORT,
     OP_TX_BEGIN,
-    OP_TX_COMMIT,
     REGIME_NAMES,
     eval_v60_python_oracle,
     generate_v60_trace,
@@ -62,7 +59,6 @@ class TestGnoV60UniversalOS(unittest.TestCase):
             self.assertEqual(r["final_hash"], oracle["final_hash"], f"{tag} final_hash")
 
     def test_inv1_intra_batch_raw_waw_hazard_equivalence(self) -> None:
-        """INV-1: K=4/8 pipelined prefetch must match K=1 scalar and Python oracle bit-for-bit on same-key RAW/WAW/WAR chains."""
         ops = []
         for batch in range(16):
             k = make_key(batch % 4, 100 + batch)
@@ -84,7 +80,6 @@ class TestGnoV60UniversalOS(unittest.TestCase):
         self.assertGreater(r8["hazard_reprobes"], 0)
 
     def test_inv2_tombstone_chain_probe_safety_under_churn(self) -> None:
-        """INV-2: High delete/reinsert churn in a small table never drops deep keys or creates duplicate live keys."""
         rng = random.Random(6002)
         ops = []
         live = list(range(1, 301))
@@ -116,7 +111,6 @@ class TestGnoV60UniversalOS(unittest.TestCase):
         self.assertGreater(r["tombstones_reclaimed"], 0)
 
     def test_inv3_cas_absent_vs_zero_and_aba_atomicity(self) -> None:
-        """INV-3: CAS on absent or deleted key never matches expected=0; failed CAS never marks dirty."""
         k = make_key(1, 777)
         ops = [
             (OP_SNAPSHOT, 0, 0, 0, 0, 0, 1),
@@ -141,7 +135,6 @@ class TestGnoV60UniversalOS(unittest.TestCase):
         self.assertEqual(r["last_ckpt_dirty_slots"], 0)
 
     def test_inv4_tx_abort_undo_log_atomicity(self) -> None:
-        """INV-4: Multi-op TX with repeated mutations, CAS, DEL, and IPC_PUSH rolls back bit-for-bit on TX_ABORT."""
         k1 = make_key(2, 11)
         k2 = make_key(2, 22)
         ops = [
@@ -161,26 +154,22 @@ class TestGnoV60UniversalOS(unittest.TestCase):
         self._assert_matches_oracle(ops, est_u=64)
 
     def test_inv5_o_dirty_incremental_checkpoint_and_crash_recovery(self) -> None:
-        """INV-5: Incremental checkpoint flushes <= D dirty slots independent of table size N, and crash recovery is bit-exact."""
         ops = []
         n_preload = 8_192
         for rk in range(1, n_preload + 1):
             ops.append((OP_PUT, 0, 0, 0, make_key(0, rk), rk * 3, 0))
         ops.append((OP_SNAPSHOT, 0, 0, 0, 0, 0, 1))
-
         D = 32
         for rk in range(1, D + 1):
             ops.append((OP_ADD, 0, 0, 0, make_key(0, rk), 77, 0))
         for rk in range(100, 200):
             ops.append((OP_GET, 0, 0, 0, make_key(0, rk), 0, 0))
         ops.append((OP_SNAPSHOT, 0, 0, 0, 0, 0, 2))
-
         for rk in range(500, 700):
             ops.append((OP_PUT, 0, 0, 0, make_key(0, rk), 999999, 0))
         ops.append((OP_CRASH_RECOVER, 0, 0, 0, 0, 0, 2))
         for rk in (1, 16, 32, 500, 699):
             ops.append((OP_GET, 0, 0, 0, make_key(0, rk), 0, 0))
-
         self._assert_matches_oracle(ops, est_u=n_preload)
         r = self.k.run_trace(
             pack_ops(ops), len(ops), n_preload, mode="gno_v60_pipe",
@@ -190,17 +179,13 @@ class TestGnoV60UniversalOS(unittest.TestCase):
         self.assertGreater(r["last_ckpt_dirty_slots"], 0)
 
     def test_inv6_cross_kernel_six_regimes_and_asan_ubsan(self) -> None:
-        """INV-6: All 6 regimes match Python oracle 0/N across POSIX, K=1, K=4, K=8, and ASan/UBSan exits 0."""
         for r_id in range(len(REGIME_NAMES)):
             ops, _, est_u = generate_v60_trace(r_id, n_ops=4_096, seed=6099, ood=(r_id >= 3))
             self._assert_matches_oracle(ops, est_u=est_u)
-
         v60_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "experiments", "v60")
         c_src = os.path.join(v60_dir, "v60_kernel.c")
         harness_c = r"""
 #include "kernel_abi_v60.h"
-#include <stdio.h>
-#include <stdlib.h>
 int main(void) {
     enum { N = 256 };
     GnoOp60 ops[N];
@@ -240,7 +225,6 @@ int main(void) {
             subprocess.run([bin_path], check=True)
 
     def test_mm_nig_ts_v2_features_and_posterior_exactness(self) -> None:
-        """Verify d=10 physical features, Sherman-Morrison exactness vs batch normal equations, and B=18 determinism."""
         cands = build_v60_search_space()
         self.assertGreater(len(cands), 50)
         for c in cands[:10]:
@@ -249,7 +233,6 @@ int main(void) {
             self.assertEqual(FEATURE_DIM, 10)
             if c.probe_mode != "adapt":
                 self.assertEqual(phi[5], 0.0)
-
         model = HierarchicalNIGModel(num_regimes=2, d=FEATURE_DIM)
         rng = random.Random(123)
         obs_pairs = []
@@ -260,7 +243,6 @@ int main(void) {
             phi = extract_physical_features(cfg)
             model.update(phi, r, z)
             obs_pairs.append((model.psi(phi, r), z))
-
         D = model.D
         diag_p = [1e-3] + [0.5] * (FEATURE_DIM - 1)
         for _ in range(2):
@@ -274,7 +256,6 @@ int main(void) {
                 lhs += psi[i] * dot_p
                 rhs += psi[i] * z
             self.assertAlmostEqual(lhs, rhs, places=6)
-
         opt1 = MMNIGTSv2(cands, num_regimes=2, budget=18, seed=42)
         opt2 = MMNIGTSv2(cands, num_regimes=2, budget=18, seed=42)
         for _ in range(18):

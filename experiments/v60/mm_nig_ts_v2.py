@@ -32,7 +32,6 @@ FEATURE_DIM = 10
 
 
 def extract_physical_features(cfg: KernelConfig) -> List[float]:
-    """Maps a GPU-Native OS kernel config to a compact d=10 physical/ordinal basis."""
     is_quad = 1.0 if cfg.probe_mode == "quad" else 0.0
     is_adapt = 1.0 if cfg.probe_mode == "adapt" else 0.0
     z_lf = (cfg.load_factor_pct - 70.0) / 20.0
@@ -43,22 +42,10 @@ def extract_physical_features(cfg: KernelConfig) -> List[float]:
     pk_active = 1.0 if cfg.prefetch_k > 1 else 0.0
     z_tile = (math.log2(max(cfg.tx_tile, 1)) - 7.0) / 2.0
     pk_x_lf = z_pk * z_lf
-    return [
-        1.0,
-        is_quad,
-        is_adapt,
-        z_lf,
-        z_lf2,
-        adapt_x_pt,
-        z_pk,
-        pk_active,
-        z_tile,
-        pk_x_lf,
-    ]
+    return [1.0, is_quad, is_adapt, z_lf, z_lf2, adapt_x_pt, z_pk, pk_active, z_tile, pk_x_lf]
 
 
 def extract_onehot_v59_features(cfg: KernelConfig) -> List[float]:
-    """v5.9-style sparse one-hot encoding (d=22) for direct apples-to-apples ablation."""
     probe_vals = ("lin", "quad", "adapt")
     lf_vals = (55, 65, 70, 75, 80)
     pt_vals = (4, 8, 16, 32, 64)
@@ -75,14 +62,7 @@ def extract_onehot_v59_features(cfg: KernelConfig) -> List[float]:
 
 def _normalized_design_coords(cfg: KernelConfig) -> List[float]:
     phi = extract_physical_features(cfg)
-    return [
-        phi[1],
-        phi[2],
-        (phi[3] + 1.0) * 0.5,
-        phi[5],
-        phi[6],
-        (phi[8] + 1.0) * 0.5,
-    ]
+    return [phi[1], phi[2], (phi[3] + 1.0) * 0.5, phi[5], phi[6], (phi[8] + 1.0) * 0.5]
 
 
 def _dot(a: Sequence[float], b: Sequence[float]) -> float:
@@ -119,12 +99,6 @@ def _cholesky_lower(mat: Sequence[Sequence[float]], base_jitter: float = 1e-9) -
 
 
 class HierarchicalNIGModel:
-    """
-    Joint Normal-Inverse-Gamma linear model with shared physics backbone:
-        z_r(x) = phi(x)^T (beta_0 + delta_r) + eps,  eps ~ N(0, sigma^2)
-    Exact O(D^2) Sherman-Morrison posterior updates.
-    """
-
     def __init__(
         self,
         num_regimes: int,
@@ -139,12 +113,10 @@ class HierarchicalNIGModel:
         self.R = num_regimes
         self.d = d
         self.D = (num_regimes + 1) * d
-
         diag_prec: List[float] = [lambda_bias] + [lambda_shared] * (d - 1)
         for _ in range(num_regimes):
             diag_prec.append(lambda_delta_bias)
             diag_prec.extend([lambda_delta_slope] * (d - 1))
-
         self.mu: List[float] = [0.0] * self.D
         self.sigma: List[List[float]] = [
             [1.0 / diag_prec[i] if i == j else 0.0 for j in range(self.D)]
@@ -168,7 +140,6 @@ class HierarchicalNIGModel:
         v = _mat_vec(self.sigma, psi)
         s = 1.0 + _dot(psi, v)
         inv_s = 1.0 / s
-
         for i in range(self.D):
             vi = v[i] * inv_s
             row = self.sigma[i]
@@ -176,7 +147,6 @@ class HierarchicalNIGModel:
                 val = row[j] - vi * v[j]
                 row[j] = val
                 self.sigma[j][i] = val
-
         gain = err * inv_s
         for i in range(self.D):
             self.mu[i] += gain * v[i]
@@ -195,18 +165,13 @@ class HierarchicalNIGModel:
     def predict_ood(self, phi: Sequence[float]) -> float:
         return _dot(phi, self.mu[0:self.d])
 
-    def sample_regime_betas(
-        self, rng: random.Random, temperature: float = 1.0
-    ) -> List[List[float]]:
+    def sample_regime_betas(self, rng: random.Random, temperature: float = 1.0) -> List[List[float]]:
         gamma_draw = max(rng.gammavariate(self.a, 1.0), 1e-12)
         sigma2 = self.b / gamma_draw
         scale = temperature * math.sqrt(sigma2)
         L = _cholesky_lower(self.sigma)
         u = [rng.gauss(0.0, 1.0) for _ in range(self.D)]
-        theta = [
-            self.mu[i] + scale * sum(L[i][k] * u[k] for k in range(i + 1))
-            for i in range(self.D)
-        ]
+        theta = [self.mu[i] + scale * sum(L[i][k] * u[k] for k in range(i + 1)) for i in range(self.D)]
         beta0 = theta[0:self.d]
         betas: List[List[float]] = []
         for r in range(self.R):
@@ -219,16 +184,11 @@ def _sq_dist(a: Sequence[float], b: Sequence[float]) -> float:
     return sum((x - y) ** 2 for x, y in zip(a, b))
 
 
-def maximin_warm_start(
-    candidates: Sequence[KernelConfig],
-    n_configs: int,
-    rng: random.Random,
-) -> List[int]:
+def maximin_warm_start(candidates: Sequence[KernelConfig], n_configs: int, rng: random.Random) -> List[int]:
     coords = [_normalized_design_coords(c) for c in candidates]
     n = len(coords)
     if n_configs >= n:
         return list(range(n))
-
     selected = [rng.randrange(n)]
     while len(selected) < n_configs:
         best_idx = -1
@@ -269,8 +229,6 @@ def maximin_warm_start(
 
 
 class MMNIGTSv2:
-    """Compact Physical-Feature (d=10) Hierarchical Minimax-Tchebycheff Thompson Sampler."""
-
     def __init__(
         self,
         candidates: Sequence[KernelConfig],
@@ -323,14 +281,10 @@ class MMNIGTSv2:
         if self._warm_queue:
             idx, r = self._warm_queue.pop(0)
             return idx, r, self.candidates[idx]
-
         tau = self._temperature()
         betas = self.model.sample_regime_betas(self.rng, temperature=tau)
         sampled_z = [[_dot(phi, betas[r]) for r in range(self.R)] for phi in self.phis]
-        z_star = [
-            min(self.best_obs_z[r], min(row[r] for row in sampled_z)) - 0.01
-            for r in range(self.R)
-        ]
+        z_star = [min(self.best_obs_z[r], min(row[r] for row in sampled_z)) - 0.01 for r in range(self.R)]
 
         active = list(range(len(self.candidates)))
         if self.model.n_obs >= 8:
@@ -350,15 +304,9 @@ class MMNIGTSv2:
             if pruned:
                 active = pruned
 
-        eligible = [
-            idx for idx in active
-            if any((idx, r) not in self.observed for r in range(self.R))
-        ]
+        eligible = [idx for idx in active if any((idx, r) not in self.observed for r in range(self.R))]
         if not eligible:
-            eligible = [
-                idx for idx in range(len(self.candidates))
-                if any((idx, r) not in self.observed for r in range(self.R))
-            ]
+            eligible = [idx for idx in range(len(self.candidates)) if any((idx, r) not in self.observed for r in range(self.R))]
 
         def tch_score(idx: int) -> float:
             gaps = [sampled_z[idx][r] - z_star[r] for r in range(self.R)]
@@ -386,20 +334,11 @@ class MMNIGTSv2:
             self.best_obs_z[regime] = z
 
     def recommend(self) -> Tuple[int, KernelConfig]:
-        means_stds = [
-            [self.model.predict(phi, r) for r in range(self.R)]
-            for phi in self.phis
-        ]
-        z_star = [
-            min(self.best_obs_z[r], min(row[r][0] for row in means_stds)) - 0.01
-            for r in range(self.R)
-        ]
+        means_stds = [[self.model.predict(phi, r) for r in range(self.R)] for phi in self.phis]
+        z_star = [min(self.best_obs_z[r], min(row[r][0] for row in means_stds)) - 0.01 for r in range(self.R)]
 
         def rec_score(idx: int) -> float:
-            gaps = [
-                (means_stds[idx][r][0] + self.beta_rec * means_stds[idx][r][1]) - z_star[r]
-                for r in range(self.R)
-            ]
+            gaps = [(means_stds[idx][r][0] + self.beta_rec * means_stds[idx][r][1]) - z_star[r] for r in range(self.R)]
             return max(gaps) + self.rho_aug * sum(gaps)
 
         best_idx = min(range(len(self.candidates)), key=rec_score)
@@ -407,8 +346,6 @@ class MMNIGTSv2:
 
 
 class V59OneHotMMNIGTS:
-    """v5.9 baseline: sparse one-hot encoding (d=22) with independent per-regime models."""
-
     def __init__(self, candidates: Sequence[KernelConfig], num_regimes: int = 2, budget: int = 18, seed: int = 42) -> None:
         self.candidates = list(candidates)
         self.phis = [extract_onehot_v59_features(c) for c in self.candidates]
@@ -466,7 +403,6 @@ class V59OneHotMMNIGTS:
 
 
 def build_v60_search_space() -> List[KernelConfig]:
-    """Builds the discrete v6.0 kernel configuration grid (180 configs)."""
     configs: List[KernelConfig] = []
     for pm in ("lin", "quad", "adapt"):
         for lf in (55, 65, 70, 75, 80):

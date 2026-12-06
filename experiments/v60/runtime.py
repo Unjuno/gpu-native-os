@@ -103,8 +103,6 @@ _MODE_MAP = {
 
 
 class GnoV60NativeKernel:
-    """Native C11/AVX2 v6.0 Runtime exposing GNO-UNI/GNO-PIPE and fair posix_pipe_criu."""
-
     def __init__(self) -> None:
         self._lib = _load_v60_lib()
 
