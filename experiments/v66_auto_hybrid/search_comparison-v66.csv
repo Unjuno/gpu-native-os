@@ -1,0 +1,7 @@
+method,seed,budget,best_train_score,tau_wave,tau_dirty,spec_chunk
+random_search,17,24,0.474396,4,0.359,16
+random_search,29,24,0.472314,4,0.764,16
+evo_es,17,24,0.472714,4,0.438,32
+evo_es,29,24,0.472908,4,0.345,96
+bayes_opt,17,24,0.472963,5,0.476,37
+bayes_opt,29,24,0.472715,4,0.691,117
