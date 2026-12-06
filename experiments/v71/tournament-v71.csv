@@ -1,0 +1,8 @@
+policy,theta_delta,theta_density,unroll,prefetch,train_us,holdout_p50_us,holdout_p95_us,holdout_p99_us,holdout_macs,dense_ticks,csr_ticks,delta_ticks,regret_pct
+fixed_dense_gemv,0.0,0.0,2,0,0.0,5846.22,5953.44,5953.44,33554432,128,0,0,568.93
+fixed_sparse_csr,0.0,1.0,2,8,0.0,4640.62,6432.65,6432.65,7798784,0,128,0,430.99
+fixed_delta_csc,1.0,1.0,2,8,0.0,1060.45,1108.74,1108.74,1267032,0,0,128,21.34
+random_search,0.6,0.1,1,16,592.31,878.18,886.57,886.57,1267032,0,0,128,0.48
+evolutionary_ea,0.6,0.2,1,0,547.93,877.53,883.95,883.95,1267032,0,0,128,0.41
+bayesian_gp_ei,0.6,0.35,1,16,548.71,873.96,885.84,885.84,1267032,0,0,128,0.0
+reg_ucb_hybrid,0.6,0.2,1,16,544.73,894.58,2329.52,2329.52,1267032,0,0,128,2.36
