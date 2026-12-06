@@ -54,13 +54,7 @@ def _stats(vals: Sequence[float]) -> Dict[str, float]:
     p75 = _percentile(vals, 0.75)
     p95 = _percentile(vals, 0.95)
     p99 = _percentile(vals, 0.99)
-    return {
-        "median": p50,
-        "iqr": p75 - p25,
-        "p95": p95,
-        "p99": p99,
-        "mean": statistics.fmean(vals),
-    }
+    return {"median": p50, "iqr": p75 - p25, "p95": p95, "p99": p99, "mean": statistics.fmean(vals)}
 
 
 def _eval_search_method(
@@ -76,56 +70,29 @@ def _eval_search_method(
     regime_keys = sorted(train_traces.keys())
     logs: List[Dict[str, Any]] = []
 
-    if method_name == "v60_mm_nig_ts_v2":
-        opt = MMNIGTSv2(candidates=candidates, num_regimes=R, budget=budget, seed=seed)
+    if method_name in ("v60_mm_nig_ts_v2", "v59_onehot_mm_nig_ts"):
+        opt = (
+            MMNIGTSv2(candidates=candidates, num_regimes=R, budget=budget, seed=seed)
+            if method_name == "v60_mm_nig_ts_v2"
+            else V59OneHotMMNIGTS(candidates=candidates, num_regimes=R, budget=budget, seed=seed)
+        )
         for step in range(budget):
             c_idx, r_idx, cfg = opt.suggest()
             packed, n_ops, est_u = train_traces[regime_keys[r_idx]]
             res = kernel.run_trace(packed, n_ops, est_u, mode="gno_v60_pipe", config=cfg.to_c_dict())
             opt.observe(c_idx, r_idx, res["elapsed_us"])
             logs.append({
-                "method": method_name,
-                "seed": seed,
-                "step": step,
+                "method": method_name, "seed": seed, "step": step,
                 "train_regime": REGIME_NAMES[regime_keys[r_idx]],
-                "probe_mode": cfg.probe_mode,
-                "load_factor_pct": cfg.load_factor_pct,
-                "promote_thresh": cfg.promote_thresh,
-                "prefetch_k": cfg.prefetch_k,
-                "tx_tile": cfg.tx_tile,
-                "elapsed_us": res["elapsed_us"],
+                "probe_mode": cfg.probe_mode, "load_factor_pct": cfg.load_factor_pct,
+                "promote_thresh": cfg.promote_thresh, "prefetch_k": cfg.prefetch_k,
+                "tx_tile": cfg.tx_tile, "elapsed_us": res["elapsed_us"],
             })
         _, best_cfg = opt.recommend()
         return best_cfg, logs
 
-    if method_name == "v59_onehot_mm_nig_ts":
-        opt59 = V59OneHotMMNIGTS(candidates=candidates, num_regimes=R, budget=budget, seed=seed)
-        for step in range(budget):
-            c_idx, r_idx, cfg = opt59.suggest()
-            packed, n_ops, est_u = train_traces[regime_keys[r_idx]]
-            res = kernel.run_trace(packed, n_ops, est_u, mode="gno_v60_pipe", config=cfg.to_c_dict())
-            opt59.observe(c_idx, r_idx, res["elapsed_us"])
-            logs.append({
-                "method": method_name,
-                "seed": seed,
-                "step": step,
-                "train_regime": REGIME_NAMES[regime_keys[r_idx]],
-                "probe_mode": cfg.probe_mode,
-                "load_factor_pct": cfg.load_factor_pct,
-                "promote_thresh": cfg.promote_thresh,
-                "prefetch_k": cfg.prefetch_k,
-                "tx_tile": cfg.tx_tile,
-                "elapsed_us": res["elapsed_us"],
-            })
-        _, best_cfg = opt59.recommend()
-        return best_cfg, logs
-
     n_cfgs = budget // R
-    if method_name == "lhs_multi":
-        chosen_idxs = maximin_warm_start(candidates, n_cfgs, rng)
-    else:
-        chosen_idxs = rng.sample(range(len(candidates)), n_cfgs)
-
+    chosen_idxs = maximin_warm_start(candidates, n_cfgs, rng) if method_name == "lhs_multi" else rng.sample(range(len(candidates)), n_cfgs)
     obs: Dict[int, Dict[int, float]] = {}
     step = 0
     for c_idx in chosen_idxs:
@@ -136,16 +103,11 @@ def _eval_search_method(
             res = kernel.run_trace(packed, n_ops, est_u, mode="gno_v60_pipe", config=cfg.to_c_dict())
             obs[c_idx][r_idx] = math.log(max(res["elapsed_us"], 1e-6))
             logs.append({
-                "method": method_name,
-                "seed": seed,
-                "step": step,
+                "method": method_name, "seed": seed, "step": step,
                 "train_regime": REGIME_NAMES[regime_keys[r_idx]],
-                "probe_mode": cfg.probe_mode,
-                "load_factor_pct": cfg.load_factor_pct,
-                "promote_thresh": cfg.promote_thresh,
-                "prefetch_k": cfg.prefetch_k,
-                "tx_tile": cfg.tx_tile,
-                "elapsed_us": res["elapsed_us"],
+                "probe_mode": cfg.probe_mode, "load_factor_pct": cfg.load_factor_pct,
+                "promote_thresh": cfg.promote_thresh, "prefetch_k": cfg.prefetch_k,
+                "tx_tile": cfg.tx_tile, "elapsed_us": res["elapsed_us"],
             })
             step += 1
 
@@ -167,14 +129,13 @@ def run_v60_experiment(
 ) -> Dict[str, Any]:
     out_dir = out_dir or os.path.dirname(os.path.abspath(__file__))
     kernel = GnoV60NativeKernel()
-
     holdout_traces: Dict[str, Tuple[bytes, int, int, Dict[str, int]]] = {}
     for r_id, r_name in enumerate(REGIME_NAMES):
         ops_list, packed, est_u = generate_v60_trace(r_id, n_ops=n_ops_holdout, seed=9001, ood=True)
         oracle = eval_v60_python_oracle(ops_list)
         holdout_traces[r_name] = (packed, n_ops_holdout, est_u, oracle)
 
-    variants: List[Tuple[str, str, Dict[str, int]]] = [
+    variants = [
         ("posix_pipe_criu", "posix_pipe_criu", {"load_factor_pct": 70}),
         ("gno_v60_k1", "gno_v60_pipe", {"probe_mode": 2, "load_factor_pct": 70, "promote_thresh": 16, "prefetch_k": 1, "l2_gate_kb": 0}),
         ("gno_v60_k4", "gno_v60_pipe", {"probe_mode": 2, "load_factor_pct": 70, "promote_thresh": 16, "prefetch_k": 4, "l2_gate_kb": 0}),
@@ -195,7 +156,7 @@ def run_v60_experiment(
         per_var_meta: Dict[str, Dict[str, Any]] = {}
 
         for _ in range(2):
-            for v_name, mode, cfg in variants:
+            for _, mode, cfg in variants:
                 kernel.run_trace(packed, n_ops, est_u, mode=mode, config=cfg)
 
         for trial in range(n_trials):
@@ -224,20 +185,12 @@ def run_v60_experiment(
                     "tombstones_reclaimed": res["tombstones_reclaimed"],
                 }
                 raw_rows.append({
-                    "regime": r_name,
-                    "variant": v_name,
-                    "trial": trial,
-                    "n_ops": n_ops,
-                    "elapsed_us": round(res["elapsed_us"], 3),
-                    "exec_us": round(res["exec_us"], 3),
-                    "ckpt_us": round(res["ckpt_us"], 3),
-                    "recover_us": round(res["recover_us"], 3),
-                    "ns_per_op": round(res["ns_per_op"], 3),
-                    "m_ops_per_sec": round(res["m_ops_per_sec"], 4),
-                    "oracle_match": int(match),
-                    "prefetch_k_used": res["prefetch_k_used"],
-                    "dirty_slots_flushed": res["dirty_slots_flushed"],
-                    "posix_pages_flushed": res["posix_pages_flushed"],
+                    "regime": r_name, "variant": v_name, "trial": trial, "n_ops": n_ops,
+                    "elapsed_us": round(res["elapsed_us"], 3), "exec_us": round(res["exec_us"], 3),
+                    "ckpt_us": round(res["ckpt_us"], 3), "recover_us": round(res["recover_us"], 3),
+                    "ns_per_op": round(res["ns_per_op"], 3), "m_ops_per_sec": round(res["m_ops_per_sec"], 4),
+                    "oracle_match": int(match), "prefetch_k_used": res["prefetch_k_used"],
+                    "dirty_slots_flushed": res["dirty_slots_flushed"], "posix_pages_flushed": res["posix_pages_flushed"],
                     "hazard_reprobes": res["hazard_reprobes"],
                 })
 
@@ -247,10 +200,8 @@ def run_v60_experiment(
         for v_name, _, _ in variants:
             st = _stats(per_var_times[v_name])
             r_sum[v_name] = {
-                "median_us": round(st["median"], 2),
-                "iqr_us": round(st["iqr"], 2),
-                "p95_us": round(st["p95"], 2),
-                "p99_us": round(st["p99"], 2),
+                "median_us": round(st["median"], 2), "iqr_us": round(st["iqr"], 2),
+                "p95_us": round(st["p95"], 2), "p99_us": round(st["p99"], 2),
                 "ns_per_op": round((st["median"] * 1000.0) / n_ops, 2),
                 "speedup_vs_posix": round(posix_med / max(st["median"], 1e-6), 2),
                 "speedup_vs_k1": round(k1_med / max(st["median"], 1e-6), 3),
@@ -268,7 +219,7 @@ def run_v60_experiment(
     candidates = build_v60_search_space()
     methods = ("v60_mm_nig_ts_v2", "v59_onehot_mm_nig_ts", "random_1x_multi", "lhs_multi")
     search_logs: List[Dict[str, Any]] = []
-    search_eval_rows: Dict[str, List[Dict[str, float]]] = {m: [] for m in methods}
+    search_eval_rows: Dict[str, List[Dict[str, Any]]] = {m: [] for m in methods}
 
     for seed in search_seeds:
         recs: Dict[str, KernelConfig] = {}
@@ -276,37 +227,23 @@ def run_v60_experiment(
             best_cfg, logs = _eval_search_method(m, kernel, candidates, train_traces, budget=18, seed=seed)
             recs[m] = best_cfg
             search_logs.extend(logs)
-
         for m in methods:
             cfg_dict = recs[m].to_c_dict()
-            rec_scores: Dict[str, float] = {}
+            rec_scores: Dict[str, Any] = {}
             for r_name in ("massive_sparse", "hot_overwrite", "mixed_skew", "read_heavy_kv"):
                 packed, n_ops, est_u, _ = holdout_traces[r_name]
-                times = [
-                    kernel.run_trace(packed, n_ops, est_u, mode="gno_v60_pipe", config=cfg_dict)["elapsed_us"]
-                    for _ in range(3)
-                ]
+                times = [kernel.run_trace(packed, n_ops, est_u, mode="gno_v60_pipe", config=cfg_dict)["elapsed_us"] for _ in range(3)]
                 rec_scores[r_name] = statistics.median(times)
             rec_scores["cfg_str"] = f"{recs[m].probe_mode}/lf{recs[m].load_factor_pct}/pt{recs[m].promote_thresh}/k{recs[m].prefetch_k}/t{recs[m].tx_tile}"
             search_eval_rows[m].append(rec_scores)
 
-    search_summary: Dict[str, Any] = {}
-    all_reg_vals: Dict[str, List[float]] = {
-        rn: [row[rn] for m in methods for row in search_eval_rows[m]]
-        for rn in ("massive_sparse", "hot_overwrite", "mixed_skew", "read_heavy_kv")
-    }
+    all_reg_vals = {rn: [row[rn] for m in methods for row in search_eval_rows[m]] for rn in ("massive_sparse", "hot_overwrite", "mixed_skew", "read_heavy_kv")}
     ref_min = {rn: min(vals) for rn, vals in all_reg_vals.items()}
-
+    search_summary: Dict[str, Any] = {}
     for m in methods:
         rows = search_eval_rows[m]
-        mm_ratios = [
-            max(row[rn] / ref_min[rn] for rn in ("hot_overwrite", "mixed_skew"))
-            for row in rows
-        ]
-        ood_ratios = [
-            max(row[rn] / ref_min[rn] for rn in ("massive_sparse", "read_heavy_kv"))
-            for row in rows
-        ]
+        mm_ratios = [max(row[rn] / ref_min[rn] for rn in ("hot_overwrite", "mixed_skew")) for row in rows]
+        ood_ratios = [max(row[rn] / ref_min[rn] for rn in ("massive_sparse", "read_heavy_kv")) for row in rows]
         search_summary[m] = {
             "massive_sparse_med_us": round(statistics.median(r["massive_sparse"] for r in rows), 2),
             "hot_overwrite_med_us": round(statistics.median(r["hot_overwrite"] for r in rows), 2),
@@ -335,23 +272,8 @@ def run_v60_experiment(
         "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "execution_domain": "cpu_emulated_x86_64",
         "physical_gpu_ready": False,
-        "hardware": {
-            "platform": platform.platform(),
-            "processor": platform.processor(),
-            "compiler": gcc_ver,
-            "flags": "-O3 -march=native -std=c11 -pthread -Wall -Wextra -Werror",
-        },
-        "protocol": {
-            "n_ops_holdout": n_ops_holdout,
-            "n_trials": n_trials,
-            "n_ops_train": n_ops_train,
-            "search_budget": 18,
-            "search_seeds": list(search_seeds),
-        },
-        "verification": {
-            "oracle_checks": total_checks,
-            "oracle_mismatches": oracle_mismatches,
-        },
+        "hardware": {"platform": platform.platform(), "compiler": gcc_ver, "flags": "-O3 -march=native -std=c11 -pthread -Wall -Wextra -Werror"},
+        "verification": {"oracle_checks": total_checks, "oracle_mismatches": oracle_mismatches},
         "regimes": summary_regimes,
         "search_comparison_b18": search_summary,
         "artifacts_sha256": {
@@ -361,14 +283,10 @@ def run_v60_experiment(
             "gno_v60_uni_pipe_megakernel.cu": _sha256_file(os.path.join(out_dir, "gno_v60_uni_pipe_megakernel.cu"))[:12],
         },
     }
-
-    sum_json = os.path.join(out_dir, "summary-v60.json")
-    with open(sum_json, "w") as f:
+    with open(os.path.join(out_dir, "summary-v60.json"), "w") as f:
         json.dump(summary, f, indent=2)
-
     return summary
 
 
 if __name__ == "__main__":
-    s = run_v60_experiment()
-    print(json.dumps(s, indent=2))
+    print(json.dumps(run_v60_experiment(), indent=2))

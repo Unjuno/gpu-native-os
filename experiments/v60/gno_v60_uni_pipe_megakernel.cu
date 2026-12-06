@@ -4,15 +4,15 @@
 //         compiled & profiled on physical GPU silicon only — never substitute CPU emulation
 //         timings for GPU hardware measurements).
 //
-// Target `ncu` Profiling Contract (SM90):
-//   ncu --set full --kernel-name gno_v60_uni_pipe_megakernel \
-//     --metrics launch__registers_per_thread,l1tex__t_bytes_pipe_lsu_mem_local_op_st.sum,\
-//     sm__warps_active.avg.pct_of_peak_sustained_active,\
-//     l1tex__t_sector_hit_rate.pct,lts__t_sector_hit_rate.pct,\
-//     dram__throughput.avg.pct_of_peak_sustained_elapsed,\
-//     smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct \
-//     ./gno_v60_bench --profile massive_sparse
-//   Gates: launch__registers_per_thread <= 64, local spill = 0 B, warps_active >= 45%, long_scoreboard < 35%.
+// Architecture Highlights:
+//   1. Universal 6-Primitive Micro-ISA (`OP_PUT`, `OP_GET`, `OP_ADD`, `OP_CAS`, `OP_DEL`,
+//      `OP_IPC_PUSH`) executing lock-free / transactionally inside a single device-resident megakernel.
+//   2. SM90 TMA (`cp.async.bulk`) double-buffered SMEM queues (`op_stage[2][256]` = 16 KiB,
+//      `undo_stage[2][256]` = 16 KiB, `ipc_stage[2][64]` = 2 KiB, `dirty_buf[2][128]` = 1 KiB,
+//      barriers = 128 B -> 35,968 B/CTA; 4 CTAs/SM = 140.5 KiB, leaving 87.5 KiB/SM for L1 cache on H100).
+//   3. Warp-level `__match_any_sync` intra-warp hazard serialization (strict ascending lane_id order).
+//   4. `warp_alloc_undo` (`__ballot_sync` + `__popc` + single leader `atomicAdd`: up to 32x L2 atomic reduction).
+//   5. O(K_dirty) 2-level atomic dirty bitmap (`dirty_l0`, `dirty_l1`) for incremental checkpointing.
 
 #include <stdint.h>
 
@@ -75,12 +75,12 @@ struct GnoTableDev {
 };
 
 struct __align__(128) GnoV60Smem {
-    GnoOp60Dev      op_stage[GNO_V60_NUM_STAGES][GNO_V60_TILE_OPS];   // 16,384 B
-    GnoUndoEntryDev undo_stage[GNO_V60_NUM_STAGES][GNO_V60_TILE_OPS]; // 16,384 B
-    GnoIpcMsgDev    ipc_stage[GNO_V60_NUM_STAGES][64];                //  2,048 B
-    uint32_t        dirty_buf[GNO_V60_NUM_STAGES][128];               //  1,024 B
-    uint64_t        mbar[GNO_V60_NUM_STAGES];                         //     16 B
-    uint32_t        ctrl[28];                                         //    112 B
+    GnoOp60Dev      op_stage[GNO_V60_NUM_STAGES][GNO_V60_TILE_OPS];
+    GnoUndoEntryDev undo_stage[GNO_V60_NUM_STAGES][GNO_V60_TILE_OPS];
+    GnoIpcMsgDev    ipc_stage[GNO_V60_NUM_STAGES][64];
+    uint32_t        dirty_buf[GNO_V60_NUM_STAGES][128];
+    uint64_t        mbar[GNO_V60_NUM_STAGES];
+    uint32_t        ctrl[28];
 };
 
 __device__ __forceinline__ uint64_t gno_dev_splitmix64(uint64_t x) {
