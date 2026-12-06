@@ -1,0 +1,10 @@
+regime,density,delta,mode,p50_us,p95_us,p99_us,total_macs,checksum_match
+sparse_idle,0.02,0.01,dense_gemv,2969.07,3144.24,3144.24,16777216,1
+sparse_idle,0.02,0.01,sparse_csr,218.94,227.64,227.64,327680,1
+sparse_idle,0.02,0.01,delta_csc,4.08,6.0,6.0,3252,1
+sparse_burst,0.02,0.5,dense_gemv,2757.79,3032.61,3032.61,16777216,1
+sparse_burst,0.02,0.5,sparse_csr,229.24,236.37,236.37,327680,1
+sparse_burst,0.02,0.5,delta_csc,399.56,409.14,409.14,163950,1
+dense_burst,0.4,0.5,dense_gemv,2755.17,2897.67,2897.67,16777216,1
+dense_burst,0.4,0.5,sparse_csr,4024.76,6404.34,6404.34,6717440,1
+dense_burst,0.4,0.5,delta_csc,2585.76,2605.63,2605.63,3358517,1
