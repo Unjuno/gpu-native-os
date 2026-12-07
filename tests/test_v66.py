@@ -6,6 +6,9 @@ from experiments.v66.runtime import GnoV66NativeKernel, eval_spec16_python_oracl
 
 
 class TestV66Spec16(unittest.TestCase):
+    def tearDown(self) -> None:
+        GnoV66NativeKernel().close()
+
     def test_oracle_bit_exact_all_spec_and_ipc_modes(self) -> None:
         k66 = GnoV66NativeKernel()
         for reg in (0, 1, 2):

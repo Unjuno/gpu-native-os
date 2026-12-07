@@ -15,6 +15,9 @@ from experiments.v67.runtime import GnoV67NativeKernel, eval_batch16_python_orac
 
 
 class TestV67Batch16(unittest.TestCase):
+    def tearDown(self) -> None:
+        GnoV67NativeKernel().close()
+
     def test_oracle_bit_exact_all_rw_split_and_rec_pf_modes(self) -> None:
         k67 = GnoV67NativeKernel()
         for reg in (0, 1, 2):
