@@ -1,0 +1,785 @@
+
+static void pa67_free(PackedArena67 *a) {
+    free(a->bucket_mem); free(a->dirty_slots);
+    free(a->epoch_slots); free(a->dense_pool);
+    memset(a, 0, sizeof(*a));
+}
+
+static inline void pa67_reset(PackedArena67 *a, uint32_t hfn, uint32_t expected_recs,
+                              uint32_t promote_thresh, uint32_t skew_mult,
+                              uint32_t load_factor_pct, uint32_t use_quad, uint32_t is_w16) {
+    if (a->is_w16 != is_w16) {
+        memset(a->bucket_mem, 0, (size_t)PACKED67_NUM_BUCKETS16 * sizeof(Bucket16_67));
+        a->is_w16 = is_w16;
+        a->gen = 1u;
+        a->epoch_gen = 1u;
+    } else {
+        a->gen++;
+        if (a->gen > GNO_BATCH16_GEN_MAX) {
+            if (is_w16) {
+                Bucket16_67 *b16 = (Bucket16_67 *)a->bucket_mem;
+                for (uint32_t i = 0; i < PACKED67_NUM_BUCKETS16; i++) memset(b16[i].key_gen, 0, sizeof(b16[i].key_gen));
+            } else {
+                Bucket8_67 *b8 = (Bucket8_67 *)a->bucket_mem;
+                for (uint32_t i = 0; i < PACKED67_NUM_BUCKETS8; i++) memset(b8[i].key_gen, 0, sizeof(b8[i].key_gen));
+            }
+            a->gen = 1u;
+            a->gen_wraps++;
+        }
+        a->epoch_gen++;
+        if (a->epoch_gen == 0u) {
+            if (is_w16) {
+                Bucket16_67 *b16 = (Bucket16_67 *)a->bucket_mem;
+                for (uint32_t i = 0; i < PACKED67_NUM_BUCKETS16; i++) memset(b16[i].epoch_stamp, 0, sizeof(b16[i].epoch_stamp));
+            } else {
+                Bucket8_67 *b8 = (Bucket8_67 *)a->bucket_mem;
+                for (uint32_t i = 0; i < PACKED67_NUM_BUCKETS8; i++) memset(b8[i].epoch_stamp, 0, sizeof(b8[i].epoch_stamp));
+            }
+            a->epoch_gen = 1u;
+        }
+    }
+    a->gen_hi = a->gen << GNO_BATCH16_KEY_BITS;
+    a->hfn = hfn;
+    a->use_quad = use_quad;
+    a->promote_thresh = promote_thresh;
+    a->skew_mult = skew_mult;
+    a->count = 0;
+    a->epoch_cnt = 0;
+    a->total_dirty_est = 0;
+    a->pages_promoted = 0;
+    a->max_pg_dirty = 0;
+    a->max_epoch_pg_dirty = 0;
+    a->active_pages = 0;
+
+    double lf = (load_factor_pct >= 25u && load_factor_pct <= 85u) ? ((double)load_factor_pct / 100.0) : 0.80;
+    uint32_t need = (uint32_t)((double)(expected_recs + 32u) / lf) + 64u;
+    uint32_t cap = 256u;
+    while (cap < need && cap < PACKED67_CAP) cap <<= 1;
+    a->bucket_mask = is_w16 ? ((cap >> 4u) - 1u) : ((cap >> 3u) - 1u);
+
+    memset(a->page_dirty_bm, 0, sizeof(a->page_dirty_bm));
+    memset(a->dense_bm, 0, sizeof(a->dense_bm));
+
+    if (a->touched_cnt < 128u) {
+        for (uint32_t i = 0; i < a->touched_cnt; i++) {
+            uint32_t pg = a->touched_pages[i];
+            a->sector_bm[pg] = 0ULL;
+            a->emeta[pg].dirty_cnt = 0u;
+            a->emeta[pg].epoch_cnt = 0u;
+            a->emeta[pg].dense_idx_p1 = 0u;
+        }
+        for (uint32_t i = 0; i < a->dense_cnt; i++) {
+            a->emeta[a->dense_list[i]].dense_idx_p1 = 0u;
+        }
+        a->sparse_resets++;
+    } else {
+        memset(a->sector_bm, 0, sizeof(a->sector_bm));
+        memset(a->emeta, 0, sizeof(a->emeta));
+    }
+    a->dense_cnt = 0;
+    a->touched_cnt = 0u;
+    a->union_enabled = 0u;
+}
+
+static inline uint32_t pa67_slot_key(const PackedArena67 *a, uint32_t s) {
+    if (a->is_w16) {
+        return ((const Bucket16_67 *)a->bucket_mem)[s >> 4u].key_gen[s & 15u] & GNO_BATCH16_KEY_MASK;
+    } else {
+        return ((const Bucket8_67 *)a->bucket_mem)[s >> 3u].key_gen[s & 7u] & GNO_BATCH16_KEY_MASK;
+    }
+}
+
+static inline uint64_t pa67_slot_val(const PackedArena67 *a, uint32_t s) {
+    if (a->is_w16) return ((const Bucket16_67 *)a->bucket_mem)[s >> 4u].val[s & 15u];
+    else           return ((const Bucket8_67 *)a->bucket_mem)[s >> 3u].val[s & 7u];
+}
+
+static inline uint32_t pa67_slot_epoch(const PackedArena67 *a, uint32_t s) {
+    if (a->is_w16) return ((const Bucket16_67 *)a->bucket_mem)[s >> 4u].epoch_stamp[s & 15u];
+    else           return ((const Bucket8_67 *)a->bucket_mem)[s >> 3u].epoch_stamp[s & 7u];
+}
+
+static inline __attribute__((always_inline)) void pa67_prefetch_op(
+    const V67Workload *w, const PackedArena67 *pa, const PackedArena67 *parent_pa,
+    uint32_t next_ko, uint32_t filter_gran, const int is_w16, const int use_union
+) {
+    uint32_t rk = next_ko & GNO_BATCH16_KEY_MASK;
+    uint32_t pg = rk >> 9;
+    /* Adaptive dense-skip: do not waste hash/load-port cycles prefetching sparse buckets for L1-resident dense pages */
+    if (pa->dense_cnt != 0u && pa->emeta[pg].dense_idx_p1 != 0u) return;
+    if ((int32_t)next_ko < 0) {
+        uint32_t b_idx = hash_bucket_v67(rk, pa->bucket_mask, pa->hfn, is_w16);
+        if (is_w16) __builtin_prefetch(&((const Bucket16_67 *)pa->bucket_mem)[b_idx].key_gen[0], 1, 3);
+        else        __builtin_prefetch(&((const Bucket8_67 *)pa->bucket_mem)[b_idx].key_gen[0], 1, 3);
+    } else {
+        uint64_t sbit = __builtin_expect(filter_gran == GNO_BATCH16_FILTER_SECTOR64, 1)
+            ? (1ULL << ((rk & 511u) >> 3))
+            : ((filter_gran == GNO_BATCH16_FILTER_LINE128) ? (1ULL << ((rk & 511u) >> 4)) : 1ULL);
+        if (use_union && ((pa->union_sector_bm[pg] & sbit) == 0ULL)) {
+            __builtin_prefetch(&w->root_flat[rk], 0, 3);
+            return;
+        }
+        if ((pa->sector_bm[pg] & sbit) != 0ULL) {
+            uint32_t b_idx = hash_bucket_v67(rk, pa->bucket_mask, pa->hfn, is_w16);
+            if (is_w16) __builtin_prefetch(&((const Bucket16_67 *)pa->bucket_mem)[b_idx].key_gen[0], 0, 3);
+            else        __builtin_prefetch(&((const Bucket8_67 *)pa->bucket_mem)[b_idx].key_gen[0], 0, 3);
+        } else if (parent_pa != NULL && parent_pa->dense_cnt != 0u && parent_pa->emeta[pg].dense_idx_p1 != 0u) {
+            __builtin_prefetch(&parent_pa->dense_pool[parent_pa->emeta[pg].dense_idx_p1 - 1u].vals[rk & 511u], 0, 3);
+        } else if (parent_pa != NULL && (parent_pa->sector_bm[pg] & sbit) != 0ULL) {
+            uint32_t pb_idx = hash_bucket_v67(rk, parent_pa->bucket_mask, parent_pa->hfn, is_w16);
+            if (is_w16) __builtin_prefetch(&((const Bucket16_67 *)parent_pa->bucket_mem)[pb_idx].key_gen[0], 0, 3);
+            else        __builtin_prefetch(&((const Bucket8_67 *)parent_pa->bucket_mem)[pb_idx].key_gen[0], 0, 3);
+        } else {
+            __builtin_prefetch(&w->root_flat[rk], 0, 3);
+        }
+    }
+}
+
+static inline __attribute__((always_inline)) int pa67_sparse_probe_impl(
+    const PackedArena67 *a, uint32_t rk, uint64_t *out_val, const int is_w16, const int is_quad
+) {
+    uint32_t g_hi = a->gen_hi;
+    uint32_t target = g_hi | rk;
+    uint32_t b_mask = a->bucket_mask;
+    uint32_t b_idx = hash_bucket_v67(rk, b_mask, a->hfn, is_w16);
+    uint32_t step = 1u;
+
+    if (is_w16) {
+        const Bucket16_67 *buckets = (const Bucket16_67 *)a->bucket_mem;
+#if defined(__AVX512F__)
+        const __m512i v_target = _mm512_set1_epi32((int)target);
+        const __m512i v_gmask  = _mm512_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m512i v_ghi    = _mm512_set1_epi32((int)g_hi);
+        while (1) {
+            const Bucket16_67 *b = &buckets[b_idx];
+            __m512i v_kg = _mm512_load_si512((const void *)b->key_gen);
+            __mmask16 hit = _mm512_cmpeq_epi32_mask(v_kg, v_target);
+            if (hit) {
+                *out_val = b->val[(uint32_t)__builtin_ctz((unsigned)hit)];
+                return 1;
+            }
+            __mmask16 live = _mm512_cmpeq_epi32_mask(_mm512_and_si512(v_kg, v_gmask), v_ghi);
+            if (__builtin_expect(live != (__mmask16)0xFFFFu, 1)) return 0;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#elif defined(__AVX2__)
+        const __m256i v_target = _mm256_set1_epi32((int)target);
+        const __m256i v_gmask  = _mm256_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m256i v_ghi    = _mm256_set1_epi32((int)g_hi);
+        while (1) {
+            const Bucket16_67 *b = &buckets[b_idx];
+            __m256i v0 = _mm256_load_si256((const __m256i *)&b->key_gen[0]);
+            __m256i v1 = _mm256_load_si256((const __m256i *)&b->key_gen[8]);
+            int h0 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(v0, v_target)));
+            int h1 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(v1, v_target)));
+            int hit = h0 | (h1 << 8);
+            if (hit) {
+                *out_val = b->val[(uint32_t)__builtin_ctz((unsigned)hit)];
+                return 1;
+            }
+            int l0 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(_mm256_and_si256(v0, v_gmask), v_ghi)));
+            int l1 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(_mm256_and_si256(v1, v_gmask), v_ghi)));
+            if (__builtin_expect((l0 | (l1 << 8)) != 0xFFFF, 1)) return 0;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#else
+        while (1) {
+            const Bucket16_67 *b = &buckets[b_idx];
+            for (uint32_t lane = 0; lane < 16u; lane++) {
+                uint32_t kg = b->key_gen[lane];
+                if (kg == target) { *out_val = b->val[lane]; return 1; }
+                if ((kg & ~GNO_BATCH16_KEY_MASK) != g_hi) return 0;
+            }
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#endif
+    } else {
+        const Bucket8_67 *buckets = (const Bucket8_67 *)a->bucket_mem;
+#if defined(__AVX512VL__)
+        const __m256i v_target = _mm256_set1_epi32((int)target);
+        const __m256i v_gmask  = _mm256_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m256i v_ghi    = _mm256_set1_epi32((int)g_hi);
+        while (1) {
+            const Bucket8_67 *b = &buckets[b_idx];
+            __m256i v_kg = _mm256_load_si256((const __m256i *)b->key_gen);
+            __mmask8 hit = _mm256_cmpeq_epi32_mask(v_kg, v_target);
+            if (hit) {
+                *out_val = b->val[(uint32_t)__builtin_ctz((unsigned)hit)];
+                return 1;
+            }
+            __mmask8 live = _mm256_cmpeq_epi32_mask(_mm256_and_si256(v_kg, v_gmask), v_ghi);
+            if (__builtin_expect(live != (__mmask8)0xFFu, 1)) return 0;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#elif defined(__AVX2__)
+        const __m256i v_target = _mm256_set1_epi32((int)target);
+        const __m256i v_gmask  = _mm256_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m256i v_ghi    = _mm256_set1_epi32((int)g_hi);
+        while (1) {
+            const Bucket8_67 *b = &buckets[b_idx];
+            __m256i v_kg = _mm256_load_si256((const __m256i *)b->key_gen);
+            int hit = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(v_kg, v_target)));
+            if (hit) {
+                *out_val = b->val[(uint32_t)__builtin_ctz((unsigned)hit)];
+                return 1;
+            }
+            int live = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(_mm256_and_si256(v_kg, v_gmask), v_ghi)));
+            if (__builtin_expect(live != 0xFF, 1)) return 0;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#else
+        while (1) {
+            const Bucket8_67 *b = &buckets[b_idx];
+            for (uint32_t lane = 0; lane < 8u; lane++) {
+                uint32_t kg = b->key_gen[lane];
+                if (kg == target) { *out_val = b->val[lane]; return 1; }
+                if ((kg & ~GNO_BATCH16_KEY_MASK) != g_hi) return 0;
+            }
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#endif
+    }
+}
+
+static inline __attribute__((always_inline)) uint64_t pa67_read_with_parent_impl(
+    const V67Workload *w, const PackedArena67 *pa, const PackedArena67 *parent_pa,
+    uint32_t rk, uint32_t filter_gran, const int is_w16, const int is_quad, const int parent_quad,
+    const int use_union, uint64_t *union_hits
+) {
+    const uint32_t pg = rk >> 9;
+    const uint32_t off = rk & 511u;
+    const int is_subpage = __builtin_expect(filter_gran != GNO_BATCH16_FILTER_PAGE, 1);
+    const uint64_t sbit = __builtin_expect(filter_gran == GNO_BATCH16_FILTER_SECTOR64, 1)
+        ? (1ULL << (off >> 3))
+        : ((filter_gran == GNO_BATCH16_FILTER_LINE128) ? (1ULL << (off >> 4)) : 1ULL);
+    if (use_union) {
+        if (__builtin_expect((pa->union_sector_bm[pg] & sbit) == 0ULL, 1)) {
+            (*union_hits)++;
+            return w->root_flat[rk];
+        }
+    }
+    const uint64_t pbit = 1ULL << (pg & 63u);
+    const uint32_t pword = pg >> 6;
+    if (pa) {
+        if ((pa->dense_bm[pword] & pbit) != 0ULL) {
+            return pa->dense_pool[pa->emeta[pg].dense_idx_p1 - 1u].vals[off];
+        }
+        const int may_hit = is_subpage
+            ? ((pa->sector_bm[pg] & sbit) != 0ULL)
+            : ((pa->page_dirty_bm[pword] & pbit) != 0ULL);
+        if (may_hit) {
+            uint64_t v = 0;
+            if (pa67_sparse_probe_impl(pa, rk, &v, is_w16, is_quad)) return v;
+        }
+    }
+    if (parent_pa) {
+        if ((parent_pa->dense_bm[pword] & pbit) != 0ULL) {
+            return parent_pa->dense_pool[parent_pa->emeta[pg].dense_idx_p1 - 1u].vals[off];
+        }
+        const int may_hit = is_subpage
+            ? ((parent_pa->sector_bm[pg] & sbit) != 0ULL)
+            : ((parent_pa->page_dirty_bm[pword] & pbit) != 0ULL);
+        if (may_hit) {
+            uint64_t v = 0;
+            if (pa67_sparse_probe_impl(parent_pa, rk, &v, is_w16, parent_quad)) return v;
+        }
+    }
+    return w->root_flat[rk];
+}
+
+static void pa67_copy_parent_page(uint64_t *dst_vals, uint32_t pg, const V67Workload *w,
+                                  const PackedArena67 *parent_pa) {
+    if (parent_pa) {
+        uint32_t di = parent_pa->emeta[pg].dense_idx_p1;
+        if (di != 0u) {
+            memcpy(dst_vals, parent_pa->dense_pool[di - 1u].vals, GNO_BATCH16_PAGE_BYTES);
+        } else {
+            memcpy(dst_vals, (w->root_flat + ((size_t)pg << 9)), GNO_BATCH16_PAGE_BYTES);
+            if (parent_pa->page_dirty_bm[pg >> 6] & (1ULL << (pg & 63u))) {
+                for (uint32_t i = 0; i < parent_pa->count; i++) {
+                    uint32_t s = parent_pa->dirty_slots[i];
+                    uint32_t rk = pa67_slot_key(parent_pa, s);
+                    if ((rk >> 9) == pg) dst_vals[rk & 511u] = pa67_slot_val(parent_pa, s);
+                }
+            }
+        }
+    } else {
+        memcpy(dst_vals, (w->root_flat + ((size_t)pg << 9)), GNO_BATCH16_PAGE_BYTES);
+    }
+}
+
+static void pa67_promote_page(PackedArena67 *a, uint32_t pg, const V67Workload *w,
+                              const PackedArena67 *parent_pa) {
+    if (a->dense_cnt >= GNO_BATCH16_MAX_DENSE_POOL) return;
+    uint32_t idx = a->dense_cnt;
+    DensePage67 *dp = &a->dense_pool[idx];
+    memset(dp->dirty_bm, 0, sizeof(dp->dirty_bm));
+    memset(dp->epoch_bm, 0, sizeof(dp->epoch_bm));
+    dp->dirty_cnt = 0;
+    dp->epoch_cnt = 0;
+
+    pa67_copy_parent_page(dp->vals, pg, w, parent_pa);
+
+    uint32_t eg = a->epoch_gen;
+    for (uint32_t i = 0; i < a->count; i++) {
+        uint32_t s = a->dirty_slots[i];
+        uint32_t rk = pa67_slot_key(a, s);
+        if ((rk >> 9) == pg) {
+            uint32_t off = rk & 511u;
+            dp->vals[off] = pa67_slot_val(a, s);
+            uint64_t bit = 1ULL << (off & 63u);
+            if (!(dp->dirty_bm[off >> 6] & bit)) { dp->dirty_bm[off >> 6] |= bit; dp->dirty_cnt++; }
+            if (pa67_slot_epoch(a, s) == eg && !(dp->epoch_bm[off >> 6] & bit)) {
+                dp->epoch_bm[off >> 6] |= bit; dp->epoch_cnt++;
+            }
+        }
+    }
+    a->emeta[pg].dense_idx_p1 = (uint16_t)(idx + 1u);
+    a->dense_bm[pg >> 6] |= (1ULL << (pg & 63u));
+    a->dense_list[a->dense_cnt++] = (uint16_t)pg;
+    if (a->union_enabled) a->union_sector_bm[pg] = ~0ULL;
+    a->pages_promoted++;
+}
+
+static inline __attribute__((always_inline)) void pa67_record_new_slot(
+    PackedArena67 *a, uint32_t pg, uint32_t off, uint32_t slot, ExecMeta67 *em,
+    const V67Workload *w, const PackedArena67 *parent_pa, uint32_t filter_gran
+) {
+    a->dirty_slots[a->count++] = slot;
+    a->epoch_slots[a->epoch_cnt++] = slot;
+    uint32_t pe = ++em->epoch_cnt;
+    if (pe > a->max_epoch_pg_dirty) a->max_epoch_pg_dirty = pe;
+    uint64_t pbit = 1ULL << (pg & 63u);
+    if (!(a->page_dirty_bm[pg >> 6] & pbit)) {
+        a->page_dirty_bm[pg >> 6] |= pbit;
+        a->touched_pages[a->touched_cnt++] = (uint16_t)pg;
+    }
+    if (__builtin_expect(filter_gran == GNO_BATCH16_FILTER_SECTOR64, 1)) {
+        uint64_t sb = 1ULL << (off >> 3);
+        a->sector_bm[pg] |= sb;
+        if (a->union_enabled) a->union_sector_bm[pg] |= sb;
+    } else if (filter_gran == GNO_BATCH16_FILTER_LINE128) {
+        uint64_t sb = 1ULL << (off >> 4);
+        a->sector_bm[pg] |= sb;
+        if (a->union_enabled) a->union_sector_bm[pg] |= sb;
+    } else {
+        if (a->union_enabled) a->union_sector_bm[pg] = ~0ULL;
+    }
+    uint32_t pd = ++em->dirty_cnt;
+    if (pd == 1u) a->active_pages++;
+    a->total_dirty_est++;
+    if (pd > a->max_pg_dirty) a->max_pg_dirty = pd;
+    if (__builtin_expect(should_promote_v67(pd, a->total_dirty_est, a->active_pages, a->promote_thresh, a->skew_mult), 0)) {
+        pa67_promote_page(a, pg, w, parent_pa);
+    }
+}
+
+static inline __attribute__((always_inline)) uint32_t pa67_exec_put_impl(
+    PackedArena67 *a, uint32_t rk, uint64_t val, const V67Workload *w,
+    const PackedArena67 *parent_pa, uint32_t filter_gran,
+    int *existed, uint64_t *old_val, const int is_w16, const int is_quad
+) {
+    uint32_t pg = rk >> 9;
+    uint32_t off = rk & 511u;
+    ExecMeta67 *em = &a->emeta[pg];
+    uint32_t di = em->dense_idx_p1;
+    if (di != 0u) {
+        /* Branchless dense-page dirty & epoch bitmask update */
+        DensePage67 *dp = &a->dense_pool[di - 1u];
+        *existed = 1;
+        *old_val = dp->vals[off];
+        dp->vals[off] = val;
+        uint32_t widx = off >> 6;
+        uint64_t bit = 1ULL << (off & 63u);
+        uint64_t old_db = dp->dirty_bm[widx];
+        uint64_t old_eb = dp->epoch_bm[widx];
+        uint32_t new_d = ((old_db & bit) == 0ULL);
+        uint32_t new_e = ((old_eb & bit) == 0ULL);
+        dp->dirty_bm[widx] = old_db | bit;
+        dp->epoch_bm[widx] = old_eb | bit;
+        uint32_t dc = dp->dirty_cnt + new_d;
+        uint32_t ec = dp->epoch_cnt + new_e;
+        dp->dirty_cnt = dc;
+        dp->epoch_cnt = ec;
+        a->total_dirty_est += new_d;
+        if (dc > a->max_pg_dirty) a->max_pg_dirty = dc;
+        if (ec > a->max_epoch_pg_dirty) a->max_epoch_pg_dirty = ec;
+        return UINT32_MAX;
+    }
+
+    uint32_t g_hi = a->gen_hi;
+    uint32_t target = g_hi | rk;
+    uint32_t eg = a->epoch_gen;
+    uint32_t b_mask = a->bucket_mask;
+    uint32_t b_idx = hash_bucket_v67(rk, b_mask, a->hfn, is_w16);
+    uint32_t step = 1u;
+
+    if (is_w16) {
+        Bucket16_67 *buckets = (Bucket16_67 *)a->bucket_mem;
+#if defined(__AVX512F__)
+        const __m512i v_target = _mm512_set1_epi32((int)target);
+        const __m512i v_gmask  = _mm512_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m512i v_ghi    = _mm512_set1_epi32((int)g_hi);
+        while (1) {
+            Bucket16_67 *b = &buckets[b_idx];
+            __m512i v_kg = _mm512_load_si512((const void *)b->key_gen);
+            __mmask16 hit = _mm512_cmpeq_epi32_mask(v_kg, v_target);
+            if (hit) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)hit);
+                uint32_t slot = (b_idx << 4u) | lane;
+                *existed = 1;
+                *old_val = b->val[lane];
+                b->val[lane] = val;
+                if (b->epoch_stamp[lane] != eg) {
+                    b->epoch_stamp[lane] = eg;
+                    a->epoch_slots[a->epoch_cnt++] = slot;
+                    uint32_t pe = ++em->epoch_cnt;
+                    if (pe > a->max_epoch_pg_dirty) a->max_epoch_pg_dirty = pe;
+                }
+                return slot;
+            }
+            __mmask16 live = _mm512_cmpeq_epi32_mask(_mm512_and_si512(v_kg, v_gmask), v_ghi);
+            if (__builtin_expect(live != (__mmask16)0xFFFFu, 1)) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)((~live) & 0xFFFFu));
+                uint32_t slot = (b_idx << 4u) | lane;
+                b->key_gen[lane] = target;
+                b->epoch_stamp[lane] = eg;
+                b->val[lane] = val;
+                *existed = 0;
+                pa67_record_new_slot(a, pg, off, slot, em, w, parent_pa, filter_gran);
+                return slot;
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#elif defined(__AVX2__)
+        const __m256i v_target = _mm256_set1_epi32((int)target);
+        const __m256i v_gmask  = _mm256_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m256i v_ghi    = _mm256_set1_epi32((int)g_hi);
+        while (1) {
+            Bucket16_67 *b = &buckets[b_idx];
+            __m256i v0 = _mm256_load_si256((const __m256i *)&b->key_gen[0]);
+            __m256i v1 = _mm256_load_si256((const __m256i *)&b->key_gen[8]);
+            int h0 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(v0, v_target)));
+            int h1 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(v1, v_target)));
+            int hit = h0 | (h1 << 8);
+            if (hit) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)hit);
+                uint32_t slot = (b_idx << 4u) | lane;
+                *existed = 1;
+                *old_val = b->val[lane];
+                b->val[lane] = val;
+                if (b->epoch_stamp[lane] != eg) {
+                    b->epoch_stamp[lane] = eg;
+                    a->epoch_slots[a->epoch_cnt++] = slot;
+                    uint32_t pe = ++em->epoch_cnt;
+                    if (pe > a->max_epoch_pg_dirty) a->max_epoch_pg_dirty = pe;
+                }
+                return slot;
+            }
+            int l0 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(_mm256_and_si256(v0, v_gmask), v_ghi)));
+            int l1 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(_mm256_and_si256(v1, v_gmask), v_ghi)));
+            int live = l0 | (l1 << 8);
+            if (__builtin_expect(live != 0xFFFF, 1)) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)((~live) & 0xFFFF));
+                uint32_t slot = (b_idx << 4u) | lane;
+                b->key_gen[lane] = target;
+                b->epoch_stamp[lane] = eg;
+                b->val[lane] = val;
+                *existed = 0;
+                pa67_record_new_slot(a, pg, off, slot, em, w, parent_pa, filter_gran);
+                return slot;
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#else
+        while (1) {
+            Bucket16_67 *b = &buckets[b_idx];
+            for (uint32_t lane = 0; lane < 16u; lane++) {
+                uint32_t kg = b->key_gen[lane];
+                if (kg == target) {
+                    uint32_t slot = (b_idx << 4u) | lane;
+                    *existed = 1; *old_val = b->val[lane]; b->val[lane] = val;
+                    if (b->epoch_stamp[lane] != eg) {
+                        b->epoch_stamp[lane] = eg; a->epoch_slots[a->epoch_cnt++] = slot;
+                        uint32_t pe = ++em->epoch_cnt;
+                        if (pe > a->max_epoch_pg_dirty) a->max_epoch_pg_dirty = pe;
+                    }
+                    return slot;
+                }
+                if ((kg & ~GNO_BATCH16_KEY_MASK) != g_hi) {
+                    uint32_t slot = (b_idx << 4u) | lane;
+                    b->key_gen[lane] = target; b->epoch_stamp[lane] = eg; b->val[lane] = val;
+                    *existed = 0;
+                    pa67_record_new_slot(a, pg, off, slot, em, w, parent_pa, filter_gran);
+                    return slot;
+                }
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#endif
+    } else {
+        Bucket8_67 *buckets = (Bucket8_67 *)a->bucket_mem;
+#if defined(__AVX512VL__)
+        const __m256i v_target = _mm256_set1_epi32((int)target);
+        const __m256i v_gmask  = _mm256_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m256i v_ghi    = _mm256_set1_epi32((int)g_hi);
+        while (1) {
+            Bucket8_67 *b = &buckets[b_idx];
+            __m256i v_kg = _mm256_load_si256((const __m256i *)b->key_gen);
+            __mmask8 hit = _mm256_cmpeq_epi32_mask(v_kg, v_target);
+            if (hit) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)hit);
+                uint32_t slot = (b_idx << 3u) | lane;
+                *existed = 1;
+                *old_val = b->val[lane];
+                b->val[lane] = val;
+                if (b->epoch_stamp[lane] != eg) {
+                    b->epoch_stamp[lane] = eg;
+                    a->epoch_slots[a->epoch_cnt++] = slot;
+                    uint32_t pe = ++em->epoch_cnt;
+                    if (pe > a->max_epoch_pg_dirty) a->max_epoch_pg_dirty = pe;
+                }
+                return slot;
+            }
+            __mmask8 live = _mm256_cmpeq_epi32_mask(_mm256_and_si256(v_kg, v_gmask), v_ghi);
+            if (__builtin_expect(live != (__mmask8)0xFFu, 1)) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)((~live) & 0xFFu));
+                uint32_t slot = (b_idx << 3u) | lane;
+                b->key_gen[lane] = target;
+                b->epoch_stamp[lane] = eg;
+                b->val[lane] = val;
+                *existed = 0;
+                pa67_record_new_slot(a, pg, off, slot, em, w, parent_pa, filter_gran);
+                return slot;
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#elif defined(__AVX2__)
+        const __m256i v_target = _mm256_set1_epi32((int)target);
+        const __m256i v_gmask  = _mm256_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m256i v_ghi    = _mm256_set1_epi32((int)g_hi);
+        while (1) {
+            Bucket8_67 *b = &buckets[b_idx];
+            __m256i v_kg = _mm256_load_si256((const __m256i *)b->key_gen);
+            int hit = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(v_kg, v_target)));
+            if (hit) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)hit);
+                uint32_t slot = (b_idx << 3u) | lane;
+                *existed = 1; *old_val = b->val[lane]; b->val[lane] = val;
+                if (b->epoch_stamp[lane] != eg) {
+                    b->epoch_stamp[lane] = eg; a->epoch_slots[a->epoch_cnt++] = slot;
+                    uint32_t pe = ++em->epoch_cnt;
+                    if (pe > a->max_epoch_pg_dirty) a->max_epoch_pg_dirty = pe;
+                }
+                return slot;
+            }
+            int live = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(_mm256_and_si256(v_kg, v_gmask), v_ghi)));
+            if (__builtin_expect(live != 0xFF, 1)) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)((~live) & 0xFF));
+                uint32_t slot = (b_idx << 3u) | lane;
+                b->key_gen[lane] = target; b->epoch_stamp[lane] = eg; b->val[lane] = val;
+                *existed = 0;
+                pa67_record_new_slot(a, pg, off, slot, em, w, parent_pa, filter_gran);
+                return slot;
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#else
+        while (1) {
+            Bucket8_67 *b = &buckets[b_idx];
+            for (uint32_t lane = 0; lane < 8u; lane++) {
+                uint32_t kg = b->key_gen[lane];
+                if (kg == target) {
+                    uint32_t slot = (b_idx << 3u) | lane;
+                    *existed = 1; *old_val = b->val[lane]; b->val[lane] = val;
+                    if (b->epoch_stamp[lane] != eg) {
+                        b->epoch_stamp[lane] = eg; a->epoch_slots[a->epoch_cnt++] = slot;
+                        uint32_t pe = ++em->epoch_cnt;
+                        if (pe > a->max_epoch_pg_dirty) a->max_epoch_pg_dirty = pe;
+                    }
+                    return slot;
+                }
+                if ((kg & ~GNO_BATCH16_KEY_MASK) != g_hi) {
+                    uint32_t slot = (b_idx << 3u) | lane;
+                    b->key_gen[lane] = target; b->epoch_stamp[lane] = eg; b->val[lane] = val;
+                    *existed = 0;
+                    pa67_record_new_slot(a, pg, off, slot, em, w, parent_pa, filter_gran);
+                    return slot;
+                }
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#endif
+    }
+}
+
+static inline __attribute__((always_inline)) void pa67_rec_put_impl(
+    PackedArena67 *a, uint32_t rk, uint64_t val, uint32_t filter_gran, const int is_w16, const int is_quad
+) {
+    uint32_t g_hi = a->gen_hi;
+    uint32_t target = g_hi | rk;
+    uint32_t b_mask = a->bucket_mask;
+    uint32_t b_idx = hash_bucket_v67(rk, b_mask, a->hfn, is_w16);
+    uint32_t step = 1u;
+
+    if (is_w16) {
+        Bucket16_67 *buckets = (Bucket16_67 *)a->bucket_mem;
+#if defined(__AVX512F__)
+        const __m512i v_target = _mm512_set1_epi32((int)target);
+        const __m512i v_gmask  = _mm512_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m512i v_ghi    = _mm512_set1_epi32((int)g_hi);
+        while (1) {
+            Bucket16_67 *b = &buckets[b_idx];
+            __m512i v_kg = _mm512_load_si512((const void *)b->key_gen);
+            __mmask16 hit = _mm512_cmpeq_epi32_mask(v_kg, v_target);
+            if (hit) { b->val[(uint32_t)__builtin_ctz((unsigned)hit)] = val; return; }
+            __mmask16 live = _mm512_cmpeq_epi32_mask(_mm512_and_si512(v_kg, v_gmask), v_ghi);
+            if (__builtin_expect(live != (__mmask16)0xFFFFu, 1)) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)((~live) & 0xFFFFu));
+                b->key_gen[lane] = target; b->val[lane] = val;
+                uint32_t pg = rk >> 9; uint64_t pbit = 1ULL << (pg & 63u);
+                if (!(a->page_dirty_bm[pg >> 6] & pbit)) { a->page_dirty_bm[pg >> 6] |= pbit; a->touched_pages[a->touched_cnt++] = (uint16_t)pg; }
+                if (__builtin_expect(filter_gran == GNO_BATCH16_FILTER_SECTOR64, 1)) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 3));
+                else if (filter_gran == GNO_BATCH16_FILTER_LINE128) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 4));
+                return;
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#elif defined(__AVX2__)
+        const __m256i v_target = _mm256_set1_epi32((int)target);
+        const __m256i v_gmask  = _mm256_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m256i v_ghi    = _mm256_set1_epi32((int)g_hi);
+        while (1) {
+            Bucket16_67 *b = &buckets[b_idx];
+            __m256i v0 = _mm256_load_si256((const __m256i *)&b->key_gen[0]);
+            __m256i v1 = _mm256_load_si256((const __m256i *)&b->key_gen[8]);
+            int h0 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(v0, v_target)));
+            int h1 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(v1, v_target)));
+            int hit = h0 | (h1 << 8);
+            if (hit) { b->val[(uint32_t)__builtin_ctz((unsigned)hit)] = val; return; }
+            int l0 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(_mm256_and_si256(v0, v_gmask), v_ghi)));
+            int l1 = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(_mm256_and_si256(v1, v_gmask), v_ghi)));
+            int live = l0 | (l1 << 8);
+            if (__builtin_expect(live != 0xFFFF, 1)) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)((~live) & 0xFFFF));
+                b->key_gen[lane] = target; b->val[lane] = val;
+                uint32_t pg = rk >> 9; uint64_t pbit = 1ULL << (pg & 63u);
+                if (!(a->page_dirty_bm[pg >> 6] & pbit)) { a->page_dirty_bm[pg >> 6] |= pbit; a->touched_pages[a->touched_cnt++] = (uint16_t)pg; }
+                if (__builtin_expect(filter_gran == GNO_BATCH16_FILTER_SECTOR64, 1)) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 3));
+                else if (filter_gran == GNO_BATCH16_FILTER_LINE128) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 4));
+                return;
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#else
+        while (1) {
+            Bucket16_67 *b = &buckets[b_idx];
+            for (uint32_t lane = 0; lane < 16u; lane++) {
+                uint32_t kg = b->key_gen[lane];
+                if (kg == target) { b->val[lane] = val; return; }
+                if ((kg & ~GNO_BATCH16_KEY_MASK) != g_hi) {
+                    b->key_gen[lane] = target; b->val[lane] = val;
+                    uint32_t pg = rk >> 9; uint64_t pbit = 1ULL << (pg & 63u);
+                    if (!(a->page_dirty_bm[pg >> 6] & pbit)) { a->page_dirty_bm[pg >> 6] |= pbit; a->touched_pages[a->touched_cnt++] = (uint16_t)pg; }
+                    if (filter_gran == GNO_BATCH16_FILTER_SECTOR64) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 3));
+                    else if (filter_gran == GNO_BATCH16_FILTER_LINE128) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 4));
+                    return;
+                }
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#endif
+    } else {
+        Bucket8_67 *buckets = (Bucket8_67 *)a->bucket_mem;
+#if defined(__AVX512VL__)
+        const __m256i v_target = _mm256_set1_epi32((int)target);
+        const __m256i v_gmask  = _mm256_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m256i v_ghi    = _mm256_set1_epi32((int)g_hi);
+        while (1) {
+            Bucket8_67 *b = &buckets[b_idx];
+            __m256i v_kg = _mm256_load_si256((const __m256i *)b->key_gen);
+            __mmask8 hit = _mm256_cmpeq_epi32_mask(v_kg, v_target);
+            if (hit) { b->val[(uint32_t)__builtin_ctz((unsigned)hit)] = val; return; }
+            __mmask8 live = _mm256_cmpeq_epi32_mask(_mm256_and_si256(v_kg, v_gmask), v_ghi);
+            if (__builtin_expect(live != (__mmask8)0xFFu, 1)) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)((~live) & 0xFFu));
+                b->key_gen[lane] = target; b->val[lane] = val;
+                uint32_t pg = rk >> 9; uint64_t pbit = 1ULL << (pg & 63u);
+                if (!(a->page_dirty_bm[pg >> 6] & pbit)) { a->page_dirty_bm[pg >> 6] |= pbit; a->touched_pages[a->touched_cnt++] = (uint16_t)pg; }
+                if (__builtin_expect(filter_gran == GNO_BATCH16_FILTER_SECTOR64, 1)) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 3));
+                else if (filter_gran == GNO_BATCH16_FILTER_LINE128) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 4));
+                return;
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#elif defined(__AVX2__)
+        const __m256i v_target = _mm256_set1_epi32((int)target);
+        const __m256i v_gmask  = _mm256_set1_epi32((int)(~GNO_BATCH16_KEY_MASK));
+        const __m256i v_ghi    = _mm256_set1_epi32((int)g_hi);
+        while (1) {
+            Bucket8_67 *b = &buckets[b_idx];
+            __m256i v_kg = _mm256_load_si256((const __m256i *)b->key_gen);
+            int hit = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(v_kg, v_target)));
+            if (hit) { b->val[(uint32_t)__builtin_ctz((unsigned)hit)] = val; return; }
+            int live = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(_mm256_and_si256(v_kg, v_gmask), v_ghi)));
+            if (__builtin_expect(live != 0xFF, 1)) {
+                uint32_t lane = (uint32_t)__builtin_ctz((unsigned)((~live) & 0xFF));
+                b->key_gen[lane] = target; b->val[lane] = val;
+                uint32_t pg = rk >> 9; uint64_t pbit = 1ULL << (pg & 63u);
+                if (!(a->page_dirty_bm[pg >> 6] & pbit)) { a->page_dirty_bm[pg >> 6] |= pbit; a->touched_pages[a->touched_cnt++] = (uint16_t)pg; }
+                if (__builtin_expect(filter_gran == GNO_BATCH16_FILTER_SECTOR64, 1)) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 3));
+                else if (filter_gran == GNO_BATCH16_FILTER_LINE128) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 4));
+                return;
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#else
+        while (1) {
+            Bucket8_67 *b = &buckets[b_idx];
+            for (uint32_t lane = 0; lane < 8u; lane++) {
+                uint32_t kg = b->key_gen[lane];
+                if (kg == target) { b->val[lane] = val; return; }
+                if ((kg & ~GNO_BATCH16_KEY_MASK) != g_hi) {
+                    b->key_gen[lane] = target; b->val[lane] = val;
+                    uint32_t pg = rk >> 9; uint64_t pbit = 1ULL << (pg & 63u);
+                    if (!(a->page_dirty_bm[pg >> 6] & pbit)) { a->page_dirty_bm[pg >> 6] |= pbit; a->touched_pages[a->touched_cnt++] = (uint16_t)pg; }
+                    if (filter_gran == GNO_BATCH16_FILTER_SECTOR64) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 3));
+                    else if (filter_gran == GNO_BATCH16_FILTER_LINE128) a->sector_bm[pg] |= (1ULL << ((rk & 511u) >> 4));
+                    return;
+                }
+            }
+            a->bucket_overflows++;
+            if (is_quad) b_idx = (b_idx + step++) & b_mask;
+            else         b_idx = (b_idx + 1u) & b_mask;
+        }
+#endif
+    }
+}
