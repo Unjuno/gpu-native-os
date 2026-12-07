@@ -1,0 +1,7 @@
+regime,mode,workers,n_ops,reps,elapsed_med_us,elapsed_iqr_us,exec_med_us,rec_med_us,m_ops_med,retained_bytes,ipc_alloc_calls,avx512_cmpge_active
+mixed_skew,posix_pipe_criu,2,184320,7,24575.58,2989.08,10828.47,496.72,7.5,13131776,0,0
+mixed_skew,v70_prove,2,184320,7,4463.04,323.56,3000.69,764.3,41.299,519084,0,1
+massive_sparse,posix_pipe_criu,2,184320,7,141818.49,4347.8,60582.89,1060.67,1.3,60248064,0,0
+massive_sparse,v70_prove,2,184320,7,6250.15,469.96,4195.58,1130.02,29.49,784536,0,1
+hot_overwrite,posix_pipe_criu,2,184320,7,1724.62,520.58,1096.99,239.65,106.876,471040,0,0
+hot_overwrite,v70_prove,2,184320,7,1781.4,68.88,1159.5,354.58,103.469,88320,0,1
