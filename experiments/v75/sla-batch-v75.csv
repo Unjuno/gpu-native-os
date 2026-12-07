@@ -1,0 +1,8 @@
+scenario,sla_us,policy,total_p50_us,kticks_per_s,batch_p95_us,batch_p99_us,sla_viol_pct,avg_batch_size,total_macs,checksum_match
+sla_12us,12.0,static_B1,627.58,458.91,13.07,13.56,9.72,1.0,4610816,1
+sla_12us,12.0,static_B4,278.14,1035.45,14.01,14.35,11.11,4.0,1729024,1
+sla_12us,12.0,static_B16,100.67,2860.89,16.75,16.75,11.11,16.0,528640,1
+sla_12us,12.0,aimd_sla_ctrl,256.46,1123.0,14.02,15.02,36.11,8.0,2030656,1
+sla_2us_tight,2.0,static_B1,618.07,465.97,13.06,13.24,10.42,1.0,4610816,1
+sla_2us_tight,2.0,static_B16,100.18,2874.74,16.78,16.78,100.0,16.0,528640,1
+sla_2us_tight,2.0,aimd_sla_ctrl,478.08,602.41,12.89,13.92,47.01,2.15,3531968,1
