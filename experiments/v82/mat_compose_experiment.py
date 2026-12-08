@@ -72,6 +72,7 @@ class CsrMatrix:
 
 
 def make_chain(n: int, L: int, topo: str, param: float, seed: int) -> List[CsrMatrix]:
+    """Generate a chain of L exact uint64 sparse CSR matrices of dimension N x N."""
     rng = random.Random(seed)
     chain: List[CsrMatrix] = []
 
@@ -111,6 +112,7 @@ def make_chain(n: int, L: int, topo: str, param: float, seed: int) -> List[CsrMa
                     val.append(v)
                 row_ptr.append(len(val))
         elif topo == "os_reg_pipeline":
+            # Permutation + 1-2 local register taps + constant column (n-1)
             perm = list(range(n))
             rng.shuffle(perm)
             for i in range(n):
@@ -166,6 +168,7 @@ def pack_chain(chain: List[CsrMatrix]) -> Tuple[np.ndarray, np.ndarray, np.ndarr
 
 
 def python_chain_oracle(chain: List[CsrMatrix], X: np.ndarray, K: int) -> int:
+    """Independent pure-Python exact mod-2^64 stepwise oracle."""
     N = chain[0].n
     cur = [[int(X[i, k]) for k in range(K)] for i in range(N)]
     for m in chain:
@@ -188,35 +191,143 @@ def python_chain_oracle(chain: List[CsrMatrix], X: np.ndarray, K: int) -> int:
     return h
 
 
+class _PolyZ:
+    """Zero-dependency exact multivariate polynomial over Z (CI fallback when SymPy is absent)."""
+    __slots__ = ("terms",)
+
+    def __init__(self, terms=None):
+        # dict[tuple[str, ...], int] mapping sorted variable monomial -> nonzero integer coeff
+        self.terms = {k: v for k, v in (terms or {}).items() if v != 0}
+
+    @classmethod
+    def sym(cls, name: str) -> "_PolyZ":
+        return cls({(name,): 1})
+
+    @classmethod
+    def zero(cls) -> "_PolyZ":
+        return cls({})
+
+    def __add__(self, other: "_PolyZ") -> "_PolyZ":
+        out = dict(self.terms)
+        for k, v in other.terms.items():
+            nv = out.get(k, 0) + v
+            if nv:
+                out[k] = nv
+            elif k in out:
+                del out[k]
+        return _PolyZ(out)
+
+    def __sub__(self, other: "_PolyZ") -> "_PolyZ":
+        out = dict(self.terms)
+        for k, v in other.terms.items():
+            nv = out.get(k, 0) - v
+            if nv:
+                out[k] = nv
+            elif k in out:
+                del out[k]
+        return _PolyZ(out)
+
+    def __mul__(self, other: "_PolyZ") -> "_PolyZ":
+        out = {}
+        for k1, v1 in self.terms.items():
+            for k2, v2 in other.terms.items():
+                k = tuple(sorted(k1 + k2))
+                nv = out.get(k, 0) + v1 * v2
+                if nv:
+                    out[k] = nv
+                elif k in out:
+                    del out[k]
+        return _PolyZ(out)
+
+    def is_zero(self) -> bool:
+        return len(self.terms) == 0
+
+
+def _poly_matmul(A, B):
+    r, k_dim = len(A), len(A[0])
+    c = len(B[0])
+    out = [[_PolyZ.zero() for _ in range(c)] for _ in range(r)]
+    for i in range(r):
+        for k in range(k_dim):
+            aik = A[i][k]
+            if aik.is_zero():
+                continue
+            for j in range(c):
+                bkj = B[k][j]
+                if not bkj.is_zero():
+                    out[i][j] = out[i][j] + (aik * bkj)
+    return out
+
+
 def sympy_verify_ring_associativity() -> Tuple[bool, int]:
-    import sympy as sp
+    """Symbolic polynomial identity proof over Z (hence exact mod 2^64).
+    Uses SymPy when installed, with a zero-dependency exact Z[X] polynomial ring fallback for CI.
+    """
+    try:
+        import sympy as sp
+    except ImportError:
+        sp = None
 
     checked = 0
+    if sp is not None:
+        for N, L in [(2, 3), (2, 4), (3, 3), (3, 4)]:
+            T = [
+                sp.Matrix(N, N, lambda i, j, l=l: sp.Symbol(f"t{l}_{i}_{j}") if ((i + j + l) % 2 == 0 or i == j) else 0)
+                for l in range(L)
+            ]
+            x = sp.Matrix(N, 1, lambda i, _: sp.Symbol(f"x_{i}"))
+
+            step = x
+            for m in T:
+                step = m * step
+
+            M_full = T[0]
+            for m in T[1:]:
+                M_full = m * M_full
+            eager = M_full * x
+
+            if sp.expand(eager - step) != sp.zeros(N, 1):
+                return False, checked
+            checked += 1
+
+            if L == 4:
+                B0 = T[1] * T[0]
+                B1 = T[3] * T[2]
+                split2 = B1 * (B0 * x)
+                if sp.expand(split2 - step) != sp.zeros(N, 1):
+                    return False, checked
+                checked += 1
+        return True, checked
+
+    # Pure-Python exact Z[X] polynomial ring fallback (identical symbolic proof)
     for N, L in [(2, 3), (2, 4), (3, 3), (3, 4)]:
         T = [
-            sp.Matrix(N, N, lambda i, j, l=l: sp.Symbol(f"t{l}_{i}_{j}") if ((i + j + l) % 2 == 0 or i == j) else 0)
+            [
+                [_PolyZ.sym(f"t{l}_{i}_{j}") if ((i + j + l) % 2 == 0 or i == j) else _PolyZ.zero() for j in range(N)]
+                for i in range(N)
+            ]
             for l in range(L)
         ]
-        x = sp.Matrix(N, 1, lambda i, _: sp.Symbol(f"x_{i}"))
+        x = [[_PolyZ.sym(f"x_{i}")] for i in range(N)]
 
         step = x
         for m in T:
-            step = m * step
+            step = _poly_matmul(m, step)
 
         M_full = T[0]
         for m in T[1:]:
-            M_full = m * M_full
-        eager = M_full * x
+            M_full = _poly_matmul(m, M_full)
+        eager = _poly_matmul(M_full, x)
 
-        if sp.expand(eager - step) != sp.zeros(N, 1):
+        if any(not (eager[i][0] - step[i][0]).is_zero() for i in range(N)):
             return False, checked
         checked += 1
 
         if L == 4:
-            B0 = T[1] * T[0]
-            B1 = T[3] * T[2]
-            split2 = B1 * (B0 * x)
-            if sp.expand(split2 - step) != sp.zeros(N, 1):
+            B0 = _poly_matmul(T[1], T[0])
+            B1 = _poly_matmul(T[3], T[2])
+            split2 = _poly_matmul(B1, _poly_matmul(B0, x))
+            if any(not (split2[i][0] - step[i][0]).is_zero() for i in range(N)):
                 return False, checked
             checked += 1
 
@@ -280,12 +391,14 @@ def eval_chain_c(
 
 
 def extract_chain_features(chain: List[CsrMatrix]) -> Tuple[float, float]:
+    """O(1)-style load-time structural metadata: mean density rho and locality lambda in [0, 1]."""
     N = chain[0].n
     L = len(chain)
     total_nnz = sum(m.nnz for m in chain)
     rho = total_nnz / float(L * N * N)
     z = rho * N
     half_bw = max(4, int(math.ceil(2.0 * z)))
+    # Measure locality on first matrix (representative of chain structure)
     m0 = chain[0]
     local_cnt = 0
     for i in range(N):
@@ -297,9 +410,11 @@ def extract_chain_features(chain: List[CsrMatrix]) -> Tuple[float, float]:
 
 
 def predict_density(rho: float, lam: float, N: int, depth: int) -> float:
+    """Analytical fill-in recurrence blending banded (linear) and random (exponential) growth."""
     if depth <= 1:
         return rho
     r = rho
+    # Step-by-step recurrence up to depth
     for _ in range(depth - 1):
         r_rand = 1.0 - math.pow(max(0.0, 1.0 - r * rho), N)
         r_band = min(1.0, r + rho - 1.0 / N)
@@ -308,12 +423,22 @@ def predict_density(rho: float, lam: float, N: int, depth: int) -> float:
 
 
 def mode_feature_vector(N: int, L: int, K: int, rho: float, lam: float, mode: int) -> np.ndarray:
+    """Linear hardware feature vector [spmv_macs, row_passes, spgemm_macs, mat_nnz]."""
     K_eff = float(((K + 7) // 8) * 8)
-    d = 1 if mode == 0 else (min(2, L) if mode == 1 else (min(4, L) if mode == 2 else L))
+    if mode == 0:
+        d = 1
+    elif mode == 1:
+        d = min(2, L)
+    elif mode == 2:
+        d = min(4, L)
+    else:
+        d = L
+
     num_blocks = (L + d - 1) // d
     rem = L % d
     full_blocks = L // d
 
+    # Estimate compose MACs and materialized nnz for balanced binary tree of depth d
     def tree_cost(depth: int) -> Tuple[float, float]:
         if depth <= 1:
             return 0.0, 0.0
@@ -339,8 +464,11 @@ def mode_feature_vector(N: int, L: int, K: int, rho: float, lam: float, mode: in
 
 
 def fit_cost_params_nnls(X_feat: np.ndarray, y_us: np.ndarray) -> np.ndarray:
+    """Simple non-negative least squares via projected gradient descent (zero scipy dependency)."""
+    # Normalize columns for numerical stability
     scales = np.maximum(np.max(X_feat, axis=0), 1e-12)
     Xn = X_feat / scales
+    # Log/relative weighting so small and large workloads contribute equally
     w_row = 1.0 / np.maximum(y_us, 1.0)
     Xw = Xn * w_row[:, None]
     yw = y_us * w_row
@@ -372,6 +500,7 @@ def run_experiment() -> Tuple[List[Dict], Dict]:
     sym_ok, sym_cnt = sympy_verify_ring_associativity()
     assert sym_ok, "SymPy symbolic ring associativity check failed!"
 
+    # Compact Calibration (Train) Grid
     train_specs = [
         ("train_band_n64_l8_k8", 64, 8, "banded", 1, 8, 8201),
         ("train_band_n64_l8_k256", 64, 8, "banded", 1, 256, 8202),
@@ -381,6 +510,7 @@ def run_experiment() -> Tuple[List[Dict], Dict]:
         ("train_band_n128_l16_k32", 128, 16, "banded", 2, 32, 8206),
     ]
 
+    # Strictly Disjoint Unseen Holdout Suite (including Adversarial Negative Regimes Neg-A/B/C/Mid-D)
     holdout_specs = [
         ("holdout_negA_cold_shots", 192, 12, "banded", 3, 2, 8251),
         ("holdout_negB_fillin_trap", 192, 8, "erdos_renyi", 8, 128, 8252),
@@ -392,6 +522,7 @@ def run_experiment() -> Tuple[List[Dict], Dict]:
 
     rng_np = np.random.default_rng(8200)
 
+    # 1. Fit hardware cost parameters strictly on Train Grid
     X_rows = []
     y_rows = []
     for name, N, L, topo, param, K, seed in train_specs:
@@ -408,6 +539,7 @@ def run_experiment() -> Tuple[List[Dict], Dict]:
 
     cost_params = fit_cost_params_nnls(np.stack(X_rows, axis=0), np.array(y_rows, dtype=np.float64))
 
+    # 2. Evaluate strictly on Unseen Holdout Suite (verifying bit-exactness across all 4 modes + oracle on small K slice)
     rows = []
     regrets = []
     auto_times = []
@@ -427,9 +559,11 @@ def run_experiment() -> Tuple[List[Dict], Dict]:
             mode_res.append(r)
             static_times[m].append(r["p50_us"])
 
+        # Bit-exactness: all 4 modes must produce identical output digest!
         digests = {r["digest"] for r in mode_res}
         assert len(digests) == 1, f"Bit-exact mismatch across modes on {name}: {digests}"
 
+        # Also cross-check against pure-Python oracle on K_check = min(K, 4)
         K_chk = min(K, 4)
         oracle_h = python_chain_oracle(chain, X_pad[:, :K_chk], K_chk)
         r_chk = eval_chain_c(lib, N, L, packed, X_pad, K_chk, 3, repeats=1, trials=1)
@@ -494,6 +628,18 @@ def run_experiment() -> Tuple[List[Dict], Dict]:
         f"mat-compose-v82.csv={summary['csv_sha256_12']} | "
         f"Holdout GeoMean auto={gm_auto:.1f}us (med_regret={med_regret:.1f}%, max_regret={max_regret:.1f}%)"
     )
+    print("  Static GeoMeans (us):", summary["geomean_static_us"])
+    for name, N, L, topo, param, K, _ in holdout_specs:
+        sub = [r for r in rows if r["workload"] == name]
+        best_r = [r for r in sub if r["is_oracle_best"] == 1][0]
+        auto_r = [r for r in sub if r["is_auto_pick"] == 1][0]
+        step_r = sub[0]
+        eager_r = sub[3]
+        print(
+            f"  {name:30s} step={step_r['p50_us']:7.1f}us d2={sub[1]['p50_us']:7.1f}us "
+            f"d4={sub[2]['p50_us']:7.1f}us eager={eager_r['p50_us']:8.1f}us | "
+            f"best={best_r['mode']:18s} auto={auto_r['mode']:18s} regret={auto_r['auto_regret_pct']}%"
+        )
     return rows, summary
 
 
