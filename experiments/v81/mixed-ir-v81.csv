@@ -1,0 +1,5 @@
+workload,n_instr,batch_size,n_segments,n_fused_segments,direct_p50_us,auto_p50_us,auto_p95_us,speedup_vs_direct
+mixed_short_L16,160,1024,16,0,21.35,21.58,26.58,0.99
+mixed_fillin_L128,528,1024,8,0,77.89,102.57,116.87,0.76
+mixed_hot16_L1024,4112,1024,8,4,580.19,404.26,469.13,1.44
+mixed_dense_L4096,8200,1024,4,2,1248.77,1002.47,1312.27,1.25
