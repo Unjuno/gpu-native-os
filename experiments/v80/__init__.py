@@ -1,0 +1,1 @@
+"""GPU-Native OS v8.0 (`GNO-TENSOR-ISA`): Exact Z/2^64Z matrix/tensor opcode representation, algebraic basic-block fusion, hierarchical Sparse-CSR vs Dense-AVX512DQ runtime granularity selection & transactional rollback."""
