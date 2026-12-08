@@ -1,0 +1,1 @@
+"""GPU-Native OS v7.3 (`GNO-EVO-BO`): Automated architecture search comparing Random Search, Evolutionary Strategy (EA), and Gaussian-Process Bayesian Optimization (GP-BO) with strict train/holdout separation."""
