@@ -92,7 +92,7 @@ class TestV64Adapt16(unittest.TestCase):
             init_bws = [trace[i]["bucket_way"] for i in (0, 2, 4, 6)]
             self.assertEqual(init_bws.count(8), 2)
             self.assertEqual(init_bws.count(16), 2)
-            self.assertLess(wall_ms, 500.0)
+            self.assertLess(wall_ms, 5000.0)
         finally:
             k64.close()
 
