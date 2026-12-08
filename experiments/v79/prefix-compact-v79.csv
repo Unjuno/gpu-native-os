@@ -1,0 +1,10 @@
+workload,mode,p50_us,p99_us,comp_passes,comp_moves,order_preserved,digest_match
+frag25_heavy_scan,bitmap_only,3529.49,5519.85,0,0,1,1
+frag25_heavy_scan,swap_last_v78,293.21,4349.99,0,16380,0,1
+frag25_heavy_scan,prefix_adaptive_v79,443.87,4489.98,16,65536,1,1
+frag50_mixed_scan,bitmap_only,3074.68,3167.45,0,0,1,1
+frag50_mixed_scan,swap_last_v78,629.91,2492.17,0,16382,0,1
+frag50_mixed_scan,prefix_adaptive_v79,1433.5,6147.1,16,131072,1,1
+churn_only_0scan,bitmap_only,92.65,130.54,0,0,1,1
+churn_only_0scan,swap_last_v78,166.2,190.81,0,28667,0,1
+churn_only_0scan,prefix_adaptive_v79,107.92,113.71,0,0,1,1
