@@ -1,0 +1,783 @@
+
+static __attribute__((noinline)) void exec_p1_ipc_w8(V69Shared *sh, uint32_t a)  { exec_phase1_ipc_impl(sh, a, 0); }
+static __attribute__((noinline)) void exec_p1_ipc_w16(V69Shared *sh, uint32_t a) { exec_phase1_ipc_impl(sh, a, 1); }
+
+static inline int decide_p1_pf4(const V69Shared *sh, const PackedArena69 *pa,
+                                const PackedArena69 *parent_pa, uint32_t use_quad, int p_quad) {
+    if (use_quad && p_quad) return 0;
+    if (sh->adapt_pf_mode == GNO_FAST16_PF_OFF)     return 0;
+    if (sh->adapt_pf_mode == GNO_FAST16_PF_ALWAYS4) return 1;
+    uint32_t parent_sparse_pages = (parent_pa->active_pages > parent_pa->dense_cnt)
+        ? (parent_pa->active_pages - parent_pa->dense_cnt) : 0u;
+    size_t tbl_bytes = pa69_bucket_table_bytes(pa);
+    return (parent_sparse_pages >= GNO_FAST16_PF_P1_PARENT_SPARSE_THRESH) &&
+           (tbl_bytes >= GNO_FAST16_PF_P1_TABLE_BYTES_THRESH);
+}
+
+static void exec_phase1_v69(V69Shared *sh, uint32_t a, PackedArena69 *pa) {
+    const V69Workload *w = sh->w;
+    uint32_t parent_idx = (a >= GNO_FAST16_GEN1_END) ? (1u + (a - GNO_FAST16_GEN1_END) / 2u) : a;
+    const PackedArena69 *parent_pa = sh->gen1_pa[parent_idx];
+    int p_quad = parent_pa->use_quad ? 1 : 0;
+
+    if (a >= GNO_FAST16_GEN1_END) {
+        if (sh->is_w16) exec_p1_ipc_w16(sh, a);
+        else            exec_p1_ipc_w8(sh, a);
+    }
+
+    uint32_t expected = predict_recs_v69(sh, a);
+    uint32_t safe_exp = expected * 2u;
+    uint32_t cap_writes = (w->p1_len[a] * 60u) / 100u + 64u;
+    if (safe_exp > cap_writes) safe_exp = cap_writes;
+    uint32_t use_quad = resolve_quad_v69(sh);
+    if (sh->cfg.probe_step_mode == GNO_FAST16_PROBE_ADAPTIVE && use_quad) sh->asid_adaptive_quad[a]++;
+    uint32_t p1_chain = (sh->opt_promo_dense_mode == GNO_FAST16_PROMO_DENSE_AND_CHAIN &&
+                         atomic_load_explicit(&sh->p0_promoted_sum, memory_order_acquire) > 0ULL) ? 1u : 0u;
+    if (p1_chain) sh->asid_p1_slot_chain[a] = 1u;
+    pa69_reset(pa, sh->cfg.hash_fn, safe_exp, sh->eff_promote_thresh, sh->cfg.skew_mult,
+               sh->cfg.load_factor_pct, use_quad, sh->is_w16, sh->opt_promo_dense_mode, p1_chain);
+
+    int use_pf4 = decide_p1_pf4(sh, pa, parent_pa, use_quad, p_quad);
+    if (use_pf4) sh->asid_pf_enabled_p1[a] = 1u;
+
+    uint32_t parent_sparse_pages = (parent_pa->active_pages > parent_pa->dense_cnt)
+        ? (parent_pa->active_pages - parent_pa->dense_cnt) : 0u;
+    int use_union = (sh->union_filter_mode == GNO_FAST16_UNION_ALWAYS) ||
+                    (sh->union_filter_mode == GNO_FAST16_UNION_ADAPTIVE &&
+                     parent_sparse_pages >= GNO_FAST16_UNION_MIN_SPARSE_THRESH);
+    pa->union_enabled = (uint32_t)use_union;
+    if (use_union) {
+        sh->asid_union_enabled_p1[a] = 1u;
+        if (sh->filter_gran == GNO_FAST16_FILTER_PAGE) {
+            memset(pa->union_sector_bm, 0, sizeof(pa->union_sector_bm));
+            for (uint32_t i = 0; i < parent_pa->touched_cnt; i++) {
+                pa->union_sector_bm[parent_pa->touched_pages[i]] = ~0ULL;
+            }
+            for (uint32_t i = 0; i < parent_pa->dense_cnt; i++) {
+                pa->union_sector_bm[parent_pa->dense_list[i]] = ~0ULL;
+            }
+        } else {
+            memcpy(pa->union_sector_bm, parent_pa->sector_bm, sizeof(pa->union_sector_bm));
+            for (uint32_t i = 0; i < parent_pa->dense_cnt; i++) {
+                pa->union_sector_bm[parent_pa->dense_list[i]] = ~0ULL;
+            }
+        }
+    }
+
+    const int vec_rh = (sh->read_hash_mode == GNO_FAST16_RHASH_ALWAYS) ||
+                       (sh->read_hash_mode == GNO_FAST16_RHASH_ADAPTIVE_SPEC && use_union);
+    if (vec_rh) sh->asid_vec_rhash_p1[a] = 1u;
+
+    #define DISPATCH_U_RH(fn) do { \
+        if (use_union) { if (vec_rh) fn##_u1_rh1(sh, a, pa, parent_pa); else fn##_u1_rh0(sh, a, pa, parent_pa); } \
+        else           { if (vec_rh) fn##_u0_rh1(sh, a, pa, parent_pa); else fn##_u0_rh0(sh, a, pa, parent_pa); } \
+    } while (0)
+
+    if (sh->is_w16) {
+        if (!use_quad) { if (use_pf4) DISPATCH_U_RH(exec_p1_w16_ll_pf4); else DISPATCH_U_RH(exec_p1_w16_ll_pf0); }
+        else if (!p_quad) { if (use_pf4) DISPATCH_U_RH(exec_p1_w16_ql_pf4); else DISPATCH_U_RH(exec_p1_w16_ql_pf0); }
+        else { DISPATCH_U_RH(exec_p1_w16_qq_pf0); }
+    } else {
+        if (!use_quad) { if (use_pf4) DISPATCH_U_RH(exec_p1_w8_ll_pf4); else DISPATCH_U_RH(exec_p1_w8_ll_pf0); }
+        else if (!p_quad) { if (use_pf4) DISPATCH_U_RH(exec_p1_w8_ql_pf4); else DISPATCH_U_RH(exec_p1_w8_ql_pf0); }
+        else { DISPATCH_U_RH(exec_p1_w8_qq_pf0); }
+    }
+    #undef DISPATCH_U_RH
+}
+
+static void exec_dag_loop_v69(V69Shared *sh, PackedArena69 *pa) {
+    const uint32_t total_tasks = 20u;
+    while (1) {
+        if (atomic_load_explicit(&sh->dag_done, memory_order_acquire) >= total_tasks) break;
+        uint32_t head = atomic_load_explicit(&sh->dag_head, memory_order_acquire);
+        uint32_t tail = atomic_load_explicit(&sh->dag_tail, memory_order_acquire);
+        if (head >= tail) { sched_yield(); continue; }
+        if (atomic_compare_exchange_weak_explicit(&sh->dag_head, &head, head + 1u,
+                                                  memory_order_acq_rel, memory_order_relaxed)) {
+            while (!atomic_load_explicit(&sh->dag_ready[head], memory_order_acquire)) {}
+            uint32_t task = sh->dag_q[head];
+            if (task & 0x100u) exec_phase0_v69(sh, task & 0xFFu);
+            else exec_phase1_v69(sh, task, pa);
+            atomic_fetch_add_explicit(&sh->dag_done, 1u, memory_order_release);
+        }
+    }
+}
+
+static inline __attribute__((always_inline)) void recover_asid_body_impl(
+    V69Shared *sh, uint32_t a, PackedArena69 *arena, const PackedArena69 *parent_pa,
+    const int is_w16, const int is_quad, const int parent_quad, const int pf_dist
+) {
+    const V69Workload *w = sh->w;
+    const Fast16CkptChain *ch = &sh->chains[a];
+    uint32_t fgran = sh->filter_gran;
+    uint64_t promoted = 0, pass0_skipped = 0, rec_probes_skipped = 0, ilp2_quads = 0;
+    const int use_cmpge = (sh->cmpge_probe_mode != 0u) ? 1 : 0;
+
+    int can_promote = (sh->cfg.pre_promote_rec && sh->eff_promote_thresh < 512u &&
+                       should_promote_v69(ch->max_pg_dirty_hint, ch->total_recs, ch->active_pages_hint,
+                                          sh->eff_promote_thresh, sh->cfg.skew_mult));
+
+    if (!can_promote) {
+        pass0_skipped = 1ULL;
+    } else {
+        uint16_t pg_cnt[GNO_FAST16_NUM_PAGES];
+        memset(pg_cnt, 0, sizeof(pg_cnt));
+        uint16_t touched_pgs[GNO_FAST16_NUM_PAGES];
+        uint32_t touched_cnt = 0;
+        for (uint32_t s = 0; s < ch->num_segs; s++) {
+            /* H2(a): Pass-0 reads only compact 4B/rec keys[] (4x less traffic than 16B AoS) */
+            const uint32_t * __restrict keys = ch->slab->keys + ch->segs[s].off_recs;
+            uint32_t len = ch->segs[s].len;
+            for (uint32_t i = 0; i < len; i++) {
+                uint32_t pg = keys[i] >> 9;
+                if (pg_cnt[pg] == 0u) touched_pgs[touched_cnt++] = (uint16_t)pg;
+                pg_cnt[pg]++;
+            }
+        }
+        for (uint32_t i = 0; i < touched_cnt; i++) {
+            uint32_t pg = touched_pgs[i];
+            if (should_promote_v69(pg_cnt[pg], ch->total_recs, touched_cnt, sh->eff_promote_thresh, sh->cfg.skew_mult) &&
+                arena->dense_cnt < GNO_FAST16_MAX_DENSE_POOL) {
+                uint32_t idx = arena->dense_cnt;
+                DensePage69 *dp = &arena->dense_pool[idx];
+                pa69_copy_parent_page(dp->vals, pg, w, parent_pa, &arena->promo_slot_scans);
+                arena->emeta[pg].dense_idx_p1 = (uint16_t)(idx + 1u);
+                arena->dense_ptrs[pg] = dp;
+                arena->dense_bm[pg >> 6] |= (1ULL << (pg & 63u));
+                arena->dense_list[arena->dense_cnt++] = (uint16_t)pg;
+                promoted++;
+            }
+        }
+    }
+
+    if (arena->dense_cnt == 0u) {
+        for (uint32_t s = 0; s < ch->num_segs; s++) {
+            const uint32_t * __restrict keys = ch->slab->keys + ch->segs[s].off_recs;
+            const uint64_t * __restrict vals = ch->slab->vals + ch->segs[s].off_recs;
+            uint32_t len = ch->segs[s].len;
+            for (uint32_t i = 0; i < len; i++) {
+                if (pf_dist > 0 && i + (uint32_t)pf_dist < len) {
+                    uint32_t b_idx = hash_bucket_v69(keys[i + (uint32_t)pf_dist], arena->bucket_mask, arena->hfn, is_w16);
+                    if (is_w16) __builtin_prefetch(&((const Bucket16_69 *)arena->bucket_mem)[b_idx].key_gen[0], 1, 3);
+                    else        __builtin_prefetch(&((const Bucket8_69 *)arena->bucket_mem)[b_idx].key_gen[0], 1, 3);
+                }
+                pa69_rec_put_impl(arena, keys[i], vals[i], fgran, is_w16, is_quad, use_cmpge);
+            }
+        }
+    } else {
+        for (uint32_t s = 0; s < ch->num_segs; s++) {
+            const uint32_t * __restrict keys = ch->slab->keys + ch->segs[s].off_recs;
+            const uint64_t * __restrict vals = ch->slab->vals + ch->segs[s].off_recs;
+            uint32_t len = ch->segs[s].len;
+            for (uint32_t i = 0; i < len; i++) {
+                if (pf_dist > 0 && i + (uint32_t)pf_dist < len) {
+                    uint32_t prk = keys[i + (uint32_t)pf_dist];
+                    if (arena->emeta[prk >> 9].dense_idx_p1 == 0u) {
+                        uint32_t b_idx = hash_bucket_v69(prk, arena->bucket_mask, arena->hfn, is_w16);
+                        if (is_w16) __builtin_prefetch(&((const Bucket16_69 *)arena->bucket_mem)[b_idx].key_gen[0], 1, 3);
+                        else        __builtin_prefetch(&((const Bucket8_69 *)arena->bucket_mem)[b_idx].key_gen[0], 1, 3);
+                    }
+                }
+                uint32_t rk = keys[i];
+                uint32_t di = arena->emeta[rk >> 9].dense_idx_p1;
+                if (di != 0u) arena->dense_pool[di - 1u].vals[rk & 511u] = vals[i];
+                else pa69_rec_put_impl(arena, rk, vals[i], fgran, is_w16, is_quad, use_cmpge);
+            }
+        }
+    }
+
+    uint64_t rxor = 0, fast_pairs = 0, m4_fast_pages = 0;
+    uint32_t shift = (fgran == GNO_FAST16_FILTER_SECTOR64) ? 3u : 4u;
+    int use_m4 = (sh->rec_m4 != 0u);
+    int pending_p = -1;
+    const uint64_t *pending_ptr = NULL;
+    uint32_t rk_buf[8] __attribute__((aligned(64)));
+    uint64_t v_buf[8]  __attribute__((aligned(64)));
+    uint32_t buf_n = 0u;
+
+    for (uint32_t blk = 0; blk < (GNO_FAST16_NUM_PAGES / 64u); blk++) {
+        uint64_t a_dbm = arena->dense_bm[blk];
+        uint64_t a_sbm = arena->page_dirty_bm[blk];
+        uint64_t p_dbm = parent_pa->dense_bm[blk];
+        uint64_t p_sbm = parent_pa->page_dirty_bm[blk];
+        uint64_t any_bm = a_dbm | a_sbm | p_dbm | p_sbm;
+        uint32_t base_p = blk << 6;
+        if (any_bm == 0ULL) {
+            if (sh->rec_ilp2_mode) {
+                for (uint32_t k = 0; k < 64u; k += 4u) {
+                    if (k + 4u < 64u) {
+                        uint32_t np0 = base_p + k + 4u, np1 = base_p + k + 5u;
+                        uint32_t np2 = base_p + k + 6u, np3 = base_p + k + 7u;
+                        __builtin_prefetch((w->root_flat + ((size_t)np0 << 9)) + ((np0 * 37u + a * 17u) & 511u), 0, 3);
+                        __builtin_prefetch((w->root_flat + ((size_t)np1 << 9)) + ((np1 * 37u + a * 17u) & 511u), 0, 3);
+                        __builtin_prefetch((w->root_flat + ((size_t)np2 << 9)) + ((np2 * 37u + a * 17u) & 511u), 0, 3);
+                        __builtin_prefetch((w->root_flat + ((size_t)np3 << 9)) + ((np3 * 37u + a * 17u) & 511u), 0, 3);
+                    }
+                    const uint64_t *rp0 = w->root_flat + ((size_t)(base_p + k + 0u) << 9);
+                    const uint64_t *rp1 = w->root_flat + ((size_t)(base_p + k + 1u) << 9);
+                    const uint64_t *rp2 = w->root_flat + ((size_t)(base_p + k + 2u) << 9);
+                    const uint64_t *rp3 = w->root_flat + ((size_t)(base_p + k + 3u) << 9);
+                    rxor ^= rec_verify_page4_x4_ilp2_vec(a, base_p + k + 0u, rp0, base_p + k + 1u, rp1,
+                                                         base_p + k + 2u, rp2, base_p + k + 3u, rp3);
+                }
+                ilp2_quads += 16ULL;
+                fast_pairs += 32ULL;
+                m4_fast_pages += 64ULL;
+            } else {
+                for (uint32_t k = 0; k < 64u; k += 2u) {
+                    if (k + 4u < 64u) {
+                        uint32_t np0 = base_p + k + 4u;
+                        uint32_t np1 = base_p + k + 5u;
+                        __builtin_prefetch((w->root_flat + ((size_t)np0 << 9)) + ((np0 * 37u + a * 17u) & 511u), 0, 3);
+                        __builtin_prefetch((w->root_flat + ((size_t)np1 << 9)) + ((np1 * 37u + a * 17u) & 511u), 0, 3);
+                    }
+                    rxor ^= rec_verify_page4_x2_vec(a, base_p + k, w->root_flat + ((size_t)(base_p + k) << 9),
+                                                    base_p + k + 1u, w->root_flat + ((size_t)(base_p + k + 1u) << 9));
+                }
+                fast_pairs += 32ULL;
+                m4_fast_pages += 64ULL;
+            }
+            continue;
+        }
+        if (use_m4) {
+            for (uint32_t k = 0; k < 64u; k++) {
+                uint32_t p = base_p + k;
+                uint64_t bit = 1ULL << k;
+                const uint64_t *fast_ptr = NULL;
+                if (!(any_bm & bit)) {
+                    fast_ptr = w->root_flat + ((size_t)p << 9);
+                } else if (a_dbm & bit) {
+                    fast_ptr = arena->dense_pool[arena->emeta[p].dense_idx_p1 - 1u].vals;
+                } else {
+                    uint32_t o0 = (p * 37u + a * 17u) & 511u;
+                    uint32_t o1 = (o0 + 113u) & 511u;
+                    uint32_t o2 = (o0 + 226u) & 511u;
+                    uint32_t o3 = (o0 + 339u) & 511u;
+                    uint64_t m4 = (1ULL << (o0 >> shift)) | (1ULL << (o1 >> shift)) |
+                                  (1ULL << (o2 >> shift)) | (1ULL << (o3 >> shift));
+                    uint64_t asbm = (a_sbm & bit) ? ((fgran != GNO_FAST16_FILTER_PAGE) ? arena->sector_bm[p] : ~0ULL) : 0ULL;
+                    int p_is_dense = (p_dbm & bit) ? 1 : 0;
+                    if (p_is_dense) {
+                        if ((asbm & m4) == 0ULL) {
+                            if (a_sbm & bit) rec_probes_skipped += 4ULL;
+                            fast_ptr = parent_pa->dense_pool[parent_pa->emeta[p].dense_idx_p1 - 1u].vals;
+                        }
+                    } else {
+                        uint64_t psbm = (p_sbm & bit) ? ((fgran != GNO_FAST16_FILTER_PAGE) ? parent_pa->sector_bm[p] : ~0ULL) : 0ULL;
+                        if (((asbm | psbm) & m4) == 0ULL) {
+                            if (a_sbm & bit) rec_probes_skipped += 4ULL;
+                            if (p_sbm & bit) rec_probes_skipped += 4ULL;
+                            fast_ptr = w->root_flat + ((size_t)p << 9);
+                        }
+                    }
+                }
+                if (__builtin_expect(fast_ptr != NULL, 1)) {
+                    if (sh->rec_ver_pf_mode) {
+                        uint32_t p_pf = p + GNO_FAST16_REC_PF_DIST;
+                        if (p_pf < GNO_FAST16_NUM_PAGES) {
+                            uint32_t pf_blk = p_pf >> 6;
+                            uint64_t pf_bit = 1ULL << (p_pf & 63u);
+                            uint64_t pf_any = arena->dense_bm[pf_blk] | arena->page_dirty_bm[pf_blk] |
+                                              parent_pa->dense_bm[pf_blk] | parent_pa->page_dirty_bm[pf_blk];
+                            if ((pf_any & pf_bit) == 0ULL) {
+                                const uint64_t *pf_base = w->root_flat + ((size_t)p_pf << 9);
+                                uint32_t po0 = (p_pf * 37u + a * 17u) & 511u;
+                                __builtin_prefetch(pf_base + po0, 0, 0);
+                                __builtin_prefetch(pf_base + ((po0 + 113u) & 511u), 0, 0);
+                                __builtin_prefetch(pf_base + ((po0 + 226u) & 511u), 0, 0);
+                                __builtin_prefetch(pf_base + ((po0 + 339u) & 511u), 0, 0);
+                            }
+                        }
+                    }
+                    m4_fast_pages++;
+                    if (pending_p < 0) {
+                        pending_p = (int)p;
+                        pending_ptr = fast_ptr;
+                    } else {
+                        rxor ^= rec_verify_page4_x2_vec(a, (uint32_t)pending_p, pending_ptr, p, fast_ptr);
+                        fast_pairs++;
+                        pending_p = -1;
+                    }
+                } else {
+                    /* H2(c): Buffered 8-wide AVX-512DQ m4-fallback hashing */
+                    uint64_t asbm = (a_sbm & bit) ? ((fgran != GNO_FAST16_FILTER_PAGE) ? arena->sector_bm[p] : ~0ULL) : 0ULL;
+                    int p_is_dense = (p_dbm & bit) ? 1 : 0;
+                    uint64_t psbm = (!p_is_dense && (p_sbm & bit)) ? ((fgran != GNO_FAST16_FILTER_PAGE) ? parent_pa->sector_bm[p] : ~0ULL) : 0ULL;
+                    const uint64_t *base_ptr = p_is_dense ? parent_pa->dense_pool[parent_pa->emeta[p].dense_idx_p1 - 1u].vals : (w->root_flat + ((size_t)p << 9));
+                    for (uint32_t s = 0; s < 4u; s++) {
+                        uint32_t off = (p * 37u + s * 113u + a * 17u) & 511u;
+                        uint32_t rk = (p << 9) | off;
+                        uint64_t sbit = 1ULL << (off >> shift);
+                        uint64_t v = 0;
+                        int found = 0;
+                        if (asbm & sbit) found = pa69_sparse_probe_impl(arena, rk, &v, is_w16, is_quad, use_cmpge);
+                        else if (a_sbm & bit) rec_probes_skipped++;
+                        if (!found) {
+                            if (p_is_dense) v = base_ptr[off];
+                            else if (psbm & sbit) { if (!pa69_sparse_probe_impl(parent_pa, rk, &v, is_w16, parent_quad, use_cmpge)) v = base_ptr[off]; }
+                            else { if (p_sbm & bit) rec_probes_skipped++; v = base_ptr[off]; }
+                        }
+                        rk_buf[buf_n] = rk;
+                        v_buf[buf_n]  = v;
+                        buf_n++;
+                    }
+                    if (buf_n == 8u) {
+                        rxor ^= rec_hash_buf8_vec(a, rk_buf, v_buf);
+                        buf_n = 0u;
+                    }
+                }
+            }
+        } else {
+            for (uint32_t k = 0; k < 64u; k++) {
+                uint32_t p = base_p + k;
+                uint64_t bit = 1ULL << k;
+                if (!(any_bm & bit)) {
+                    rxor ^= rec_verify_page4_ilp4(a, p, w->root_flat + ((size_t)p << 9));
+                } else if (a_dbm & bit) {
+                    rxor ^= rec_verify_page4_ilp4(a, p, arena->dense_pool[arena->emeta[p].dense_idx_p1 - 1u].vals);
+                } else {
+                    uint64_t asbm = (a_sbm & bit) ? ((fgran != GNO_FAST16_FILTER_PAGE) ? arena->sector_bm[p] : ~0ULL) : 0ULL;
+                    int p_is_dense = (p_dbm & bit) ? 1 : 0;
+                    uint64_t psbm = (!p_is_dense && (p_sbm & bit)) ? ((fgran != GNO_FAST16_FILTER_PAGE) ? parent_pa->sector_bm[p] : ~0ULL) : 0ULL;
+                    const uint64_t *base_ptr = p_is_dense ? parent_pa->dense_pool[parent_pa->emeta[p].dense_idx_p1 - 1u].vals : (w->root_flat + ((size_t)p << 9));
+                    uint64_t r0 = 0, r1 = 0, r2 = 0, r3 = 0;
+                    for (uint32_t s = 0; s < 4u; s++) {
+                        uint32_t off = (p * 37u + s * 113u + a * 17u) & 511u;
+                        uint32_t rk = (p << 9) | off;
+                        uint64_t sbit = 1ULL << (off >> shift);
+                        uint64_t v = 0;
+                        int found = 0;
+                        if (asbm & sbit) found = pa69_sparse_probe_impl(arena, rk, &v, is_w16, is_quad, use_cmpge);
+                        else if (a_sbm & bit) rec_probes_skipped++;
+                        if (!found) {
+                            if (p_is_dense) v = base_ptr[off];
+                            else if (psbm & sbit) { if (!pa69_sparse_probe_impl(parent_pa, rk, &v, is_w16, parent_quad, use_cmpge)) v = base_ptr[off]; }
+                            else { if (p_sbm & bit) rec_probes_skipped++; v = base_ptr[off]; }
+                        }
+                        uint64_t term = mix64(((uint64_t)a << 32) | rk) ^ v;
+                        if (s == 0u) r0 = term; else if (s == 1u) r1 = term; else if (s == 2u) r2 = term; else r3 = term;
+                    }
+                    rxor ^= (r0 ^ r1) ^ (r2 ^ r3);
+                }
+            }
+        }
+    }
+    if (pending_p >= 0) {
+        rxor ^= rec_verify_page4_ilp4(a, (uint32_t)pending_p, pending_ptr);
+    }
+    if (buf_n > 0u) {
+        rxor ^= rec_hash_buf_tail(a, rk_buf, v_buf, buf_n);
+        buf_n = 0u;
+    }
+
+    sh->asid_rec_xor[a] = rxor; sh->asid_rec_promoted[a] = promoted;
+    sh->asid_pass0_skips[a] = pass0_skipped; sh->asid_filter_rec_skips[a] = rec_probes_skipped;
+    sh->asid_rec_fast_pairs[a] = fast_pairs; sh->asid_rec_m4_fast_pages[a] = m4_fast_pages;
+    sh->asid_promo_slot_scans[a] += arena->promo_slot_scans;
+    sh->asid_rec_ilp2_quads[a] = ilp2_quads;
+}
+
+static __attribute__((noinline)) void rec_w8_ll_pf0(V69Shared *sh, uint32_t a, PackedArena69 *ar, const PackedArena69 *p)  { recover_asid_body_impl(sh, a, ar, p, 0, 0, 0, 0); }
+static __attribute__((noinline)) void rec_w8_ll_pf4(V69Shared *sh, uint32_t a, PackedArena69 *ar, const PackedArena69 *p)  { recover_asid_body_impl(sh, a, ar, p, 0, 0, 0, 4); }
+static __attribute__((noinline)) void rec_w8_ql_pf0(V69Shared *sh, uint32_t a, PackedArena69 *ar, const PackedArena69 *p)  { recover_asid_body_impl(sh, a, ar, p, 0, 1, 0, 0); }
+static __attribute__((noinline)) void rec_w8_qq_pf0(V69Shared *sh, uint32_t a, PackedArena69 *ar, const PackedArena69 *p)  { recover_asid_body_impl(sh, a, ar, p, 0, 1, 1, 0); }
+static __attribute__((noinline)) void rec_w16_ll_pf0(V69Shared *sh, uint32_t a, PackedArena69 *ar, const PackedArena69 *p) { recover_asid_body_impl(sh, a, ar, p, 1, 0, 0, 0); }
+static __attribute__((noinline)) void rec_w16_ll_pf4(V69Shared *sh, uint32_t a, PackedArena69 *ar, const PackedArena69 *p) { recover_asid_body_impl(sh, a, ar, p, 1, 0, 0, 4); }
+static __attribute__((noinline)) void rec_w16_ql_pf0(V69Shared *sh, uint32_t a, PackedArena69 *ar, const PackedArena69 *p) { recover_asid_body_impl(sh, a, ar, p, 1, 1, 0, 0); }
+static __attribute__((noinline)) void rec_w16_qq_pf0(V69Shared *sh, uint32_t a, PackedArena69 *ar, const PackedArena69 *p) { recover_asid_body_impl(sh, a, ar, p, 1, 1, 1, 0); }
+
+static inline int decide_rec_pf4(const V69Shared *sh, const PackedArena69 *arena, uint32_t use_quad) {
+    if (use_quad) return 0;
+    if (sh->adapt_pf_mode == GNO_FAST16_PF_OFF)     return 0;
+    if (sh->adapt_pf_mode == GNO_FAST16_PF_ALWAYS4) return 1;
+    return (pa69_bucket_table_bytes(arena) >= GNO_FAST16_PF_REC_TABLE_BYTES_THRESH);
+}
+
+static void recover_asid_v69(V69Shared *sh, uint32_t a, PackedArena69 *arena) {
+    uint32_t parent_idx = (a >= GNO_FAST16_GEN1_END) ? (1u + (a - GNO_FAST16_GEN1_END) / 2u) : a;
+    const PackedArena69 *parent_pa = sh->gen1_pa[parent_idx];
+    uint32_t use_quad = resolve_quad_v69(sh);
+    if (sh->cfg.probe_step_mode == GNO_FAST16_PROBE_ADAPTIVE && use_quad) sh->asid_adaptive_quad[a]++;
+    pa69_reset(arena, sh->cfg.hash_fn, sh->chains[a].total_recs, sh->eff_promote_thresh,
+               sh->cfg.skew_mult, sh->cfg.load_factor_pct, use_quad, sh->is_w16, sh->opt_promo_dense_mode, 0u);
+
+    int use_pf4 = decide_rec_pf4(sh, arena, use_quad);
+    if (use_pf4) sh->asid_pf_enabled_rec[a] = 1u;
+
+    if (sh->is_w16) {
+        if (!use_quad) {
+            if (use_pf4) rec_w16_ll_pf4(sh, a, arena, parent_pa);
+            else         rec_w16_ll_pf0(sh, a, arena, parent_pa);
+        } else if (!parent_pa->use_quad) rec_w16_ql_pf0(sh, a, arena, parent_pa);
+        else                             rec_w16_qq_pf0(sh, a, arena, parent_pa);
+    } else {
+        if (!use_quad) {
+            if (use_pf4) rec_w8_ll_pf4(sh, a, arena, parent_pa);
+            else         rec_w8_ll_pf0(sh, a, arena, parent_pa);
+        } else if (!parent_pa->use_quad) rec_w8_ql_pf0(sh, a, arena, parent_pa);
+        else                             rec_w8_qq_pf0(sh, a, arena, parent_pa);
+    }
+}
+
+typedef struct {
+    pthread_mutex_t  mu;
+    pthread_cond_t   cv;
+    pthread_t        threads[GNO_FAST16_MAX_WORKERS];
+    PackedArena69    gen1_bank[GNO_FAST16_GEN1_END];
+    PackedArena69    worker_arenas[GNO_FAST16_MAX_WORKERS];
+    CkptSlab69       ckpt_slabs[GNO_FAST16_NUM_ASIDS];
+    Fast16FlatRing   flat_rings[GNO_FAST16_NUM_ASIDS];
+    GnoFast16CapEntry *cap_slabs[GNO_FAST16_GEN1_END];
+    uint32_t         cap_slab_cap[GNO_FAST16_GEN1_END];
+    uint64_t         cap_malloc_calls[GNO_FAST16_GEN1_END];
+    uint32_t         n_spawned;
+    int              initialized;
+    _Atomic int      shutdown;
+    _Atomic uint64_t job_epoch;
+    _Atomic uint32_t job_kind;
+    _Atomic uint32_t active_workers;
+    _Atomic uint32_t workers_done;
+    V69Shared       *cur_sh;
+} GnoFast16Pool;
+
+static GnoFast16Pool g_pool69;
+
+static void *persistent_worker_v69(void *arg) {
+    uint32_t tid = (uint32_t)(uintptr_t)arg;
+    uint64_t last_epoch = 0;
+    while (1) {
+        uint64_t ep = atomic_load_explicit(&g_pool69.job_epoch, memory_order_acquire);
+        if (ep == last_epoch) {
+            for (int spin = 0; spin < 4000; spin++) {
+                ep = atomic_load_explicit(&g_pool69.job_epoch, memory_order_acquire);
+                if (ep != last_epoch || atomic_load_explicit(&g_pool69.shutdown, memory_order_acquire)) break;
+            }
+            if (ep == last_epoch) {
+                pthread_mutex_lock(&g_pool69.mu);
+                while ((ep = atomic_load_explicit(&g_pool69.job_epoch, memory_order_acquire)) == last_epoch &&
+                       !atomic_load_explicit(&g_pool69.shutdown, memory_order_acquire)) {
+                    pthread_cond_wait(&g_pool69.cv, &g_pool69.mu);
+                }
+                pthread_mutex_unlock(&g_pool69.mu);
+            }
+        }
+        if (atomic_load_explicit(&g_pool69.shutdown, memory_order_acquire)) break;
+        last_epoch = ep;
+        uint32_t aw = atomic_load_explicit(&g_pool69.active_workers, memory_order_acquire);
+        if (tid < aw) {
+            V69Shared *sh = g_pool69.cur_sh;
+            uint32_t kind = atomic_load_explicit(&g_pool69.job_kind, memory_order_acquire);
+            if (kind == 1u) {
+                exec_dag_loop_v69(sh, &g_pool69.worker_arenas[tid]);
+            } else if (kind == 2u) {
+                while (1) {
+                    uint32_t a = atomic_fetch_add_explicit(&sh->rec_next_asid, 1u, memory_order_relaxed);
+                    if (a >= GNO_FAST16_NUM_ASIDS) break;
+                    recover_asid_v69(sh, a, &g_pool69.worker_arenas[tid]);
+                }
+            }
+            atomic_fetch_add_explicit(&g_pool69.workers_done, 1u, memory_order_release);
+        }
+    }
+    return NULL;
+}
+
+static void pool69_ensure(uint32_t workers) {
+    if (workers < 1u) workers = 1u;
+    if (workers > GNO_FAST16_MAX_WORKERS) workers = GNO_FAST16_MAX_WORKERS;
+    if (!g_pool69.initialized) {
+        memset(&g_pool69, 0, sizeof(g_pool69));
+        pthread_mutex_init(&g_pool69.mu, NULL);
+        pthread_cond_init(&g_pool69.cv, NULL);
+        for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) pa69_init(&g_pool69.gen1_bank[a]);
+        for (uint32_t a = 1; a < GNO_FAST16_NUM_ASIDS; a++) ckpt_slab69_init(&g_pool69.ckpt_slabs[a], 16384u);
+        for (uint32_t c = GNO_FAST16_GEN1_END; c < GNO_FAST16_NUM_ASIDS; c++) fast16_flat_ring_init(&g_pool69.flat_rings[c], GNO_FAST16_IPC_INIT_CAP);
+        for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) {
+            g_pool69.cap_slab_cap[a] = 4096u;
+            g_pool69.cap_slabs[a] = (GnoFast16CapEntry *)malloc(g_pool69.cap_slab_cap[a] * sizeof(GnoFast16CapEntry));
+            g_pool69.cap_malloc_calls[a] = 0ULL;
+        }
+        pa69_init(&g_pool69.worker_arenas[0]);
+        g_pool69.n_spawned = 1u;
+        g_pool69.initialized = 1;
+    }
+    while (g_pool69.n_spawned < workers) {
+        uint32_t tid = g_pool69.n_spawned;
+        pa69_init(&g_pool69.worker_arenas[tid]);
+        pthread_create(&g_pool69.threads[tid], NULL, persistent_worker_v69, (void *)(uintptr_t)tid);
+        g_pool69.n_spawned++;
+    }
+}
+
+void gno_v69_pool_shutdown(void) {
+    if (!g_pool69.initialized) return;
+    pthread_mutex_lock(&g_pool69.mu);
+    atomic_store_explicit(&g_pool69.shutdown, 1, memory_order_release);
+    pthread_cond_broadcast(&g_pool69.cv);
+    pthread_mutex_unlock(&g_pool69.mu);
+    for (uint32_t t = 1; t < g_pool69.n_spawned; t++) {
+        pthread_join(g_pool69.threads[t], NULL);
+        pa69_free(&g_pool69.worker_arenas[t]);
+    }
+    pa69_free(&g_pool69.worker_arenas[0]);
+    for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) pa69_free(&g_pool69.gen1_bank[a]);
+    for (uint32_t a = 1; a < GNO_FAST16_NUM_ASIDS; a++) ckpt_slab69_free(&g_pool69.ckpt_slabs[a]);
+    for (uint32_t c = GNO_FAST16_GEN1_END; c < GNO_FAST16_NUM_ASIDS; c++) fast16_flat_ring_free(&g_pool69.flat_rings[c]);
+    for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) { free(g_pool69.cap_slabs[a]); g_pool69.cap_slabs[a] = NULL; }
+    pthread_cond_destroy(&g_pool69.cv);
+    pthread_mutex_destroy(&g_pool69.mu);
+    g_pool69.initialized = 0;
+    g_pool69.n_spawned = 0;
+}
+
+static void pool69_dispatch(V69Shared *sh, uint32_t workers, uint32_t kind) {
+    if (workers <= 1u) {
+        if (kind == 1u) exec_dag_loop_v69(sh, &g_pool69.worker_arenas[0]);
+        else {
+            while (1) {
+                uint32_t a = atomic_fetch_add_explicit(&sh->rec_next_asid, 1u, memory_order_relaxed);
+                if (a >= GNO_FAST16_NUM_ASIDS) break;
+                recover_asid_v69(sh, a, &g_pool69.worker_arenas[0]);
+            }
+        }
+        return;
+    }
+    g_pool69.cur_sh = sh;
+    atomic_store_explicit(&g_pool69.job_kind, kind, memory_order_relaxed);
+    atomic_store_explicit(&g_pool69.active_workers, workers, memory_order_relaxed);
+    atomic_store_explicit(&g_pool69.workers_done, 0u, memory_order_release);
+
+    pthread_mutex_lock(&g_pool69.mu);
+    atomic_fetch_add_explicit(&g_pool69.job_epoch, 1ULL, memory_order_release);
+    pthread_cond_broadcast(&g_pool69.cv);
+    pthread_mutex_unlock(&g_pool69.mu);
+
+    if (kind == 1u) exec_dag_loop_v69(sh, &g_pool69.worker_arenas[0]);
+    else {
+        while (1) {
+            uint32_t a = atomic_fetch_add_explicit(&sh->rec_next_asid, 1u, memory_order_relaxed);
+            if (a >= GNO_FAST16_NUM_ASIDS) break;
+            recover_asid_v69(sh, a, &g_pool69.worker_arenas[0]);
+        }
+    }
+    uint32_t need = workers - 1u, spins = 0;
+    while (atomic_load_explicit(&g_pool69.workers_done, memory_order_acquire) < need) {
+        if (++spins > 2048u) { sched_yield(); spins = 0; }
+    }
+}
+
+static void run_v69_kernel(const V69Workload *w, const GnoFast16Config *cfg, uint32_t mode,
+                           uint32_t workers, GnoFast16BenchResult *res) {
+    if (workers < 1u) workers = 1u;
+    if (workers > GNO_FAST16_MAX_WORKERS) workers = GNO_FAST16_MAX_WORKERS;
+    pool69_ensure(workers);
+
+    uint32_t is_w16 = (cfg->bucket_way == 16u) ? 1u : 0u;
+    uint32_t adapt_pf_mode = (cfg->adapt_pf_mode <= 2u) ? cfg->adapt_pf_mode : GNO_FAST16_PF_ADAPTIVE;
+    uint32_t rec_m4 = cfg->rec_m4_mode ? 1u : 0u;
+    uint32_t union_filter_mode = (cfg->union_filter_mode <= 2u) ? cfg->union_filter_mode : GNO_FAST16_UNION_ADAPTIVE;
+    uint32_t read_hash_mode = (cfg->read_hash_mode <= 2u) ? cfg->read_hash_mode : GNO_FAST16_RHASH_ADAPTIVE_SPEC;
+    uint32_t ipc_ring_mode = cfg->ipc_ring_mode ? GNO_FAST16_IPC_FLAT_POOL : GNO_FAST16_IPC_LINKED_MALLOC;
+    uint32_t rw_split_mode = (cfg->rw_split_mode <= 2u) ? cfg->rw_split_mode : GNO_FAST16_RWSPLIT_ADAPTIVE;
+    uint32_t rec_ver_pf_mode = cfg->rec_ver_pf_mode ? 1u : 0u;
+    uint32_t opt_promo_dense_mode = (cfg->opt_promo_dense_mode <= 2u) ? cfg->opt_promo_dense_mode : GNO_FAST16_PROMO_DENSE_AND_CHAIN;
+    uint32_t vec_write_hash_mode = cfg->vec_write_hash_mode ? GNO_FAST16_VEC_WHASH_ON : GNO_FAST16_VEC_WHASH_OFF;
+    uint32_t cmpge_probe_mode = cfg->cmpge_probe_mode ? GNO_FAST16_CMPGE_ON : GNO_FAST16_CMPGE_OFF;
+    uint32_t dense_fast_mode  = (cfg->dense_fast_mode <= 2u) ? cfg->dense_fast_mode : GNO_FAST16_DENSE_FAST_ON;
+    uint32_t rec_ilp2_mode    = cfg->rec_ilp2_mode    ? GNO_FAST16_REC_ILP2_ON : GNO_FAST16_REC_ILP2_OFF;
+
+    uint64_t sparse_resets_before = 0, wraps_before = 0, overflows_before = 0;
+    uint64_t slab_allocs_before = 0, ckpt_mallocs_before = 0, ipc_mallocs_before = 0;
+    for (uint32_t a = 1; a < GNO_FAST16_NUM_ASIDS; a++) {
+        slab_allocs_before += g_pool69.ckpt_slabs[a].slab_allocs;
+        ckpt_mallocs_before += g_pool69.ckpt_slabs[a].malloc_calls;
+        g_pool69.ckpt_slabs[a].used_recs = 0u;
+    }
+    for (uint32_t c = GNO_FAST16_GEN1_END; c < GNO_FAST16_NUM_ASIDS; c++) {
+        ipc_mallocs_before += g_pool69.flat_rings[c].malloc_calls;
+        g_pool69.flat_rings[c].count = 0u;
+    }
+    for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) {
+        ipc_mallocs_before += g_pool69.cap_malloc_calls[a];
+    }
+    for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) {
+        sparse_resets_before += g_pool69.gen1_bank[a].sparse_resets;
+        wraps_before += g_pool69.gen1_bank[a].gen_wraps;
+        overflows_before += g_pool69.gen1_bank[a].bucket_overflows;
+    }
+    for (uint32_t t = 0; t < workers; t++) {
+        sparse_resets_before += g_pool69.worker_arenas[t].sparse_resets;
+        wraps_before += g_pool69.worker_arenas[t].gen_wraps;
+        overflows_before += g_pool69.worker_arenas[t].bucket_overflows;
+    }
+
+    double t0 = now_us();
+    V69Shared *sh = (V69Shared *)calloc(1, sizeof(V69Shared));
+    sh->w = w; sh->cfg = *cfg; sh->mode = mode;
+    sh->filter_gran = cfg->filter_gran;
+    sh->is_w16 = is_w16;
+    sh->adapt_pf_mode = adapt_pf_mode;
+    sh->rec_m4 = rec_m4;
+    sh->union_filter_mode = union_filter_mode;
+    sh->read_hash_mode = read_hash_mode;
+    sh->ipc_ring_mode = ipc_ring_mode;
+    sh->rw_split_mode = rw_split_mode;
+    sh->rec_ver_pf_mode = rec_ver_pf_mode;
+    sh->opt_promo_dense_mode = opt_promo_dense_mode;
+    sh->vec_write_hash_mode = vec_write_hash_mode;
+    sh->cmpge_probe_mode = cmpge_probe_mode;
+    sh->dense_fast_mode  = dense_fast_mode;
+    sh->rec_ilp2_mode    = rec_ilp2_mode;
+    sh->eff_promote_thresh = scale_promote_thresh_v69(cfg->promote_thresh, w->n_ops);
+    for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) sh->gen1_pa[a] = &g_pool69.gen1_bank[a];
+    for (uint32_t a = 1; a < GNO_FAST16_NUM_ASIDS; a++) sh->chains[a].slab = &g_pool69.ckpt_slabs[a];
+
+    uint32_t max_tx_p0 = (w->p0_len[1] + GNO_FAST16_TX_BATCH - 1u) / GNO_FAST16_TX_BATCH;
+    uint32_t max_caps = max_tx_p0 * 4u + 16u;
+    uint64_t linked_init_mallocs = 0ULL;
+    if (ipc_ring_mode == GNO_FAST16_IPC_FLAT_POOL) {
+        for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) {
+            if (max_caps > g_pool69.cap_slab_cap[a]) {
+                uint32_t nc = g_pool69.cap_slab_cap[a] ? g_pool69.cap_slab_cap[a] : 4096u;
+                while (nc < max_caps) nc *= 2u;
+                free(g_pool69.cap_slabs[a]);
+                g_pool69.cap_slabs[a] = (GnoFast16CapEntry *)malloc(nc * sizeof(GnoFast16CapEntry));
+                g_pool69.cap_slab_cap[a] = nc;
+                g_pool69.cap_malloc_calls[a]++;
+            }
+            sh->caps[a] = g_pool69.cap_slabs[a];
+        }
+        for (uint32_t c = GNO_FAST16_GEN1_END; c < GNO_FAST16_NUM_ASIDS; c++) sh->flat_rings[c] = &g_pool69.flat_rings[c];
+    } else {
+        for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) {
+            sh->caps[a] = (GnoFast16CapEntry *)malloc(max_caps * sizeof(GnoFast16CapEntry));
+            linked_init_mallocs++;
+        }
+        for (uint32_t c = GNO_FAST16_GEN1_END; c < GNO_FAST16_NUM_ASIDS; c++) {
+            fast16_ring_init(&sh->rings[c], cfg->ipc_ring_bits);
+            linked_init_mallocs += 2ULL;
+        }
+    }
+    for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) dag_enqueue_v69(sh, 0x100u | a);
+
+    pool69_dispatch(sh, workers, 1u);
+
+    double tr0 = now_us();
+    atomic_store_explicit(&sh->rec_next_asid, 1u, memory_order_relaxed);
+    pool69_dispatch(sh, workers, 2u);
+    double t_rec = now_us() - tr0;
+
+    uint64_t read_xor = 0, ipc_xor = 0, rec_xor = 0, faults = 0, cap_faults = 0;
+    uint64_t comm_w = 0, abort_w = 0, ipc_comm = 0, ipc_abort = 0;
+    uint64_t prom_ex = 0, prom_rec = 0, pass0_skips = 0, rec_fast_pairs = 0, rec_m4_fast_pages = 0;
+    uint64_t ipc_skips = 0, rec_skips = 0, slot_undos = 0, adapt_quad = 0;
+    uint64_t retained_b = 0, written_b = 0, compactions = 0;
+    uint64_t pf_p0_cnt = 0, pf_p1_cnt = 0, pf_rec_cnt = 0, union_p1_cnt = 0, vec_rhash_p1_cnt = 0, union_hits_tot = 0;
+    uint64_t linked_dyn_mallocs = 0;
+    uint64_t rw_tot_sum = 0, rw_fast_sum = 0, rw_haz_sum = 0, rw_v8_sum = 0;
+    uint64_t promo_scans_sum = 0, p1_chain_sum = 0, vec_wb_sum = 0, vec_wk_sum = 0;
+    uint64_t dense_hot_ow_sum = 0, rec_ilp2_quads_sum = 0;
+    double t_ipc = 0.0, t_ckpt = 0.0;
+
+    for (uint32_t a = 1; a < GNO_FAST16_NUM_ASIDS; a++) {
+        read_xor ^= sh->asid_read_xor[a]; ipc_xor ^= sh->asid_ipc_xor[a]; rec_xor ^= sh->asid_rec_xor[a];
+        faults += sh->asid_faults[a]; cap_faults += sh->asid_cap_faults[a];
+        comm_w += sh->asid_comm_w[a]; abort_w += sh->asid_abort_w[a];
+        ipc_comm += sh->asid_ipc_comm[a]; ipc_abort += sh->asid_ipc_abort[a];
+        prom_ex += sh->asid_exec_promoted[a]; prom_rec += sh->asid_rec_promoted[a];
+        pass0_skips += sh->asid_pass0_skips[a]; rec_fast_pairs += sh->asid_rec_fast_pairs[a]; rec_m4_fast_pages += sh->asid_rec_m4_fast_pages[a]; ipc_skips += sh->asid_filter_ipc_skips[a];
+        rec_skips += sh->asid_filter_rec_skips[a]; slot_undos += sh->asid_slot_undos[a];
+        adapt_quad += sh->asid_adaptive_quad[a];
+        retained_b += (uint64_t)sh->chains[a].total_recs * GNO_FAST16_CKPT_REC_BYTES;
+        pf_p0_cnt += sh->asid_pf_enabled_p0[a]; pf_p1_cnt += sh->asid_pf_enabled_p1[a]; pf_rec_cnt += sh->asid_pf_enabled_rec[a];
+        union_p1_cnt += sh->asid_union_enabled_p1[a]; vec_rhash_p1_cnt += sh->asid_vec_rhash_p1[a];
+        union_hits_tot += sh->asid_union_read_hits[a]; linked_dyn_mallocs += sh->asid_ipc_mallocs[a];
+        rw_tot_sum += sh->asid_rw_batches_total[a]; rw_fast_sum += sh->asid_rw_batches_fast[a];
+        rw_haz_sum += sh->asid_rw_batches_hazard[a]; rw_v8_sum += sh->asid_rw_vec8_reads[a];
+        promo_scans_sum += sh->asid_promo_slot_scans[a]; p1_chain_sum += sh->asid_p1_slot_chain[a];
+        vec_wb_sum += sh->asid_vec_write_batches[a]; vec_wk_sum += sh->asid_vec_write_keys[a];
+        dense_hot_ow_sum += sh->asid_dense_hot_ow[a]; rec_ilp2_quads_sum += sh->asid_rec_ilp2_quads[a];
+        written_b += sh->chains[a].written_bytes; compactions += sh->chains[a].compactions;
+        t_ipc += sh->asid_ipc_us[a]; t_ckpt += sh->asid_ckpt_us[a];
+        fast16_ckpt_reset(&sh->chains[a]);
+    }
+    if (ipc_ring_mode == GNO_FAST16_IPC_LINKED_MALLOC) {
+        for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) free(sh->caps[a]);
+        for (uint32_t c = GNO_FAST16_GEN1_END; c < GNO_FAST16_NUM_ASIDS; c++) fast16_ring_free(&sh->rings[c]);
+    }
+    free(sh);
+
+    uint64_t sparse_resets_after = 0, wraps_after = 0, overflows_after = 0;
+    uint64_t slab_allocs_after = 0, ckpt_mallocs_after = 0, ipc_mallocs_after = 0;
+    for (uint32_t a = 1; a < GNO_FAST16_NUM_ASIDS; a++) {
+        slab_allocs_after += g_pool69.ckpt_slabs[a].slab_allocs;
+        ckpt_mallocs_after += g_pool69.ckpt_slabs[a].malloc_calls;
+    }
+    for (uint32_t c = GNO_FAST16_GEN1_END; c < GNO_FAST16_NUM_ASIDS; c++) ipc_mallocs_after += g_pool69.flat_rings[c].malloc_calls;
+    for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) ipc_mallocs_after += g_pool69.cap_malloc_calls[a];
+    for (uint32_t a = 1; a < GNO_FAST16_GEN1_END; a++) {
+        sparse_resets_after += g_pool69.gen1_bank[a].sparse_resets;
+        wraps_after += g_pool69.gen1_bank[a].gen_wraps;
+        overflows_after += g_pool69.gen1_bank[a].bucket_overflows;
+    }
+    for (uint32_t t = 0; t < workers; t++) {
+        sparse_resets_after += g_pool69.worker_arenas[t].sparse_resets;
+        wraps_after += g_pool69.worker_arenas[t].gen_wraps;
+        overflows_after += g_pool69.worker_arenas[t].bucket_overflows;
+    }
+
+    double elapsed = now_us() - t0;
+    double ipc_norm = t_ipc / (double)workers;
+    double ckpt_norm = t_ckpt / (double)workers;
+    double exec_only = elapsed - t_rec - ipc_norm - ckpt_norm;
+    if (exec_only < 0.0) exec_only = 0.0;
+
+    memset(res, 0, sizeof(*res));
+    res->mode = mode; res->workers_used = workers; res->n_ops = w->n_ops; res->regime = w->regime;
+    res->bucket_way_used = is_w16 ? 16u : 8u;
+    res->adapt_pf_mode_used = adapt_pf_mode;
+    res->rec_m4_used = rec_m4;
+    res->union_filter_mode_used = union_filter_mode;
+    res->read_hash_mode_used = read_hash_mode;
+    res->ipc_ring_mode_used = ipc_ring_mode;
+    res->rw_split_mode_used = rw_split_mode;
+    res->rec_ver_pf_mode_used = rec_ver_pf_mode;
+    res->ckpt_slab_allocs = slab_allocs_after - slab_allocs_before;
+    res->ckpt_malloc_calls = ckpt_mallocs_after - ckpt_mallocs_before;
+    res->ipc_malloc_calls = (ipc_mallocs_after - ipc_mallocs_before) + linked_init_mallocs + linked_dyn_mallocs;
+    res->elapsed_us = elapsed; res->exec_us = exec_only; res->ipc_us = ipc_norm;
+    res->ckpt_us = ckpt_norm; res->recover_us = t_rec;
+    res->m_ops_per_sec = (elapsed > 0.0) ? ((double)w->n_ops / elapsed) : 0.0;
+    res->read_xor_64 = read_xor; res->ipc_xor_64 = ipc_xor; res->recovered_xor_64 = rec_xor;
+    res->retained_bytes = retained_b; res->written_bytes = written_b; res->ipc_payload_copied_bytes = 0ULL;
+    res->pages_promoted_exec = prom_ex; res->pages_promoted_rec = prom_rec;
+    res->rec_pass0_skips = pass0_skips; res->rec_fast_pairs = rec_fast_pairs; res->rec_m4_fast_pages = rec_m4_fast_pages; res->filter_ipc_chunks_skipped = ipc_skips;
+    res->filter_rec_probes_skipped = rec_skips; res->slot_direct_undos = slot_undos;
+    res->sparse_resets = sparse_resets_after - sparse_resets_before;
+    res->gen_wraps = wraps_after - wraps_before;
+    res->bucket_overflows = overflows_after - overflows_before;
+    res->adaptive_quad_selected = adapt_quad;
+    res->ipc_msgs_committed = ipc_comm; res->ipc_msgs_aborted = ipc_abort;
+    res->cap_fault_cnt = cap_faults; res->compactions = compactions; res->fault_cnt = faults;
+    res->committed_writes = comm_w; res->aborted_writes = abort_w;
+    res->asid_pf_enabled_p0 = pf_p0_cnt; res->asid_pf_enabled_p1 = pf_p1_cnt; res->asid_pf_enabled_rec = pf_rec_cnt;
+    res->asid_union_enabled_p1 = union_p1_cnt; res->asid_vec_rhash_p1 = vec_rhash_p1_cnt; res->union_read_fast_hits = union_hits_tot;
+    res->rw_split_batches_total = rw_tot_sum; res->rw_split_batches_fast = rw_fast_sum;
+    res->rw_split_batches_hazard = rw_haz_sum; res->rw_split_vec8_reads = rw_v8_sum;
+    res->opt_promo_dense_mode_used = opt_promo_dense_mode; res->vec_write_hash_mode_used = vec_write_hash_mode;
+    res->promo_slot_scans = promo_scans_sum; res->p1_slot_chain_asids = p1_chain_sum;
+    res->vec_write_batches = vec_wb_sum; res->vec_write_keys = vec_wk_sum;
+    res->cmpge_probe_mode_used = cmpge_probe_mode; res->dense_fast_mode_used = dense_fast_mode;
+    res->rec_ilp2_mode_used = rec_ilp2_mode; res->dense_hot_overwrites = dense_hot_ow_sum;
+    res->rec_ilp2_quads = rec_ilp2_quads_sum;
+}
+
+int gno_v69_run_fast16_bench(uint32_t mode, uint32_t workers, uint32_t n_ops, uint32_t regime,
+                             uint32_t seed, const GnoFast16Config *cfg, GnoFast16BenchResult *out) {
+    V69Workload w;
+    build_workload_v69(&w, n_ops, regime, seed);
+    if (mode == GNO_FAST16_MODE_POSIX) run_posix_v69(&w, out);
+    else run_v69_kernel(&w, cfg, mode, workers, out);
+    free_workload_v69(&w);
+    return 0;
+}
