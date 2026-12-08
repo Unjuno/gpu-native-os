@@ -1,0 +1,280 @@
+{
+  "release": "v8.0-GNO-RELEASE-HARNESS",
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "machine": "x86_64",
+    "python": "3.11.2",
+    "cpu_count": 2,
+    "avx512dq": true,
+    "gcc": true,
+    "nvcc": false,
+    "nvidia_smi": false,
+    "gpu_name": null,
+    "physical_gpu_ready": false,
+    "z3": false,
+    "cvc5": false,
+    "lean": false
+  },
+  "versions_covered": 19,
+  "versions": [
+    {
+      "version": "v61",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 1,
+      "wgsl_shaders": 1,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v62",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 2
+    },
+    {
+      "version": "v63",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v64",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v65",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 1,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v66",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v67",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v68",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v69",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v70",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 0,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 1,
+      "csv_logs": 1
+    },
+    {
+      "version": "v71",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 2
+    },
+    {
+      "version": "v72",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 1,
+      "wgsl_shaders": 1,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v73",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v74",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v75",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v76",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v77",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v78",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 0,
+      "wgsl_shaders": 0,
+      "smt2_files": 0,
+      "csv_logs": 1
+    },
+    {
+      "version": "v79",
+      "has_dir": 1,
+      "has_readme": 1,
+      "has_unit_test": 1,
+      "c_kernels": 1,
+      "cuda_kernels": 1,
+      "wgsl_shaders": 1,
+      "smt2_files": 0,
+      "csv_logs": 1
+    }
+  ],
+  "gpu_and_formal_artifacts": [
+    {
+      "artifact": "v65_cuda_xactor_ipc",
+      "kind": "cuda",
+      "path": "experiments/v65/gno_v65_xactor_ipc.cu",
+      "present": 1,
+      "sha256_12": "5420ed3e926c",
+      "nvcc_ptx_verified": 0
+    },
+    {
+      "artifact": "v70_smtlib2_obligations",
+      "kind": "smtlib2",
+      "path": "experiments/v70/gno_v70_obligations.smt2",
+      "present": 1,
+      "sha256_12": "06c3a8de791f",
+      "nvcc_ptx_verified": 0
+    },
+    {
+      "artifact": "v72_cuda_bsr8",
+      "kind": "cuda",
+      "path": "experiments/v72/gno_v72_bsr8_kernel.cu",
+      "present": 1,
+      "sha256_12": "ef2b7e651830",
+      "nvcc_ptx_verified": 0
+    },
+    {
+      "artifact": "v72_wgsl_bsr8",
+      "kind": "wgsl",
+      "path": "experiments/v72/gno_v72_bsr8_kernel.wgsl",
+      "present": 1,
+      "sha256_12": "74518302ee15",
+      "nvcc_ptx_verified": 0
+    },
+    {
+      "artifact": "v79_cuda_prefix_compact",
+      "kind": "cuda",
+      "path": "experiments/v79/gno_v79_prefix_compact.cu",
+      "present": 1,
+      "sha256_12": "09ced28051e7",
+      "nvcc_ptx_verified": 0
+    },
+    {
+      "artifact": "v79_wgsl_prefix_compact",
+      "kind": "wgsl",
+      "path": "experiments/v79/gno_v79_prefix_compact.wgsl",
+      "present": 1,
+      "sha256_12": "bb9f0a1c5a71",
+      "nvcc_ptx_verified": 0
+    }
+  ]
+}
