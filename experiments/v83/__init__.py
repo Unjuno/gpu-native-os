@@ -1,0 +1,1 @@
+"""GPU-Native OS v8.3 (`GNO-OS-UNIFIED-V8`): End-to-End Unified Microkernel Integrating Compaction (v7.9), Bounded DAG Fusion (v8.1), Algebraic Matrix Composition (v8.2), and Fault/Capability Isolation vs. Minimal-CPU POSIX Reference."""

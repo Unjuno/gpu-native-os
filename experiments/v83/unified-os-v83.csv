@@ -1,0 +1,6 @@
+mode,p50_us,p95_us,p99_us,speedup_vs_posix,kticks_per_s,gmem_kb,gmem_red_pct,ckpt_kb,ckpt_red_pct,malloc_calls,mutex_ops,stale_cap_rej,stale_hdl_rej,tx_aborted,order_preserved,oracle_match
+posix_min_cpu_ref,1294.76,1311.62,1311.62,1.0,98.9,12800.0,0.0,5312.0,0.0,128,8280,26,18,38,1,1
+gno_v83_no_compact,283.99,310.18,310.18,4.56,450.7,4608.0,64.0,332.0,93.75,0,0,26,18,38,1,1
+gno_v83_no_dag_fuse,287.27,291.57,291.57,4.51,445.6,4880.5,61.87,332.0,93.75,0,0,26,18,38,1,1
+gno_v83_no_mat_compose,1178.47,1201.87,1201.87,1.1,108.6,4368.5,65.87,332.0,93.75,0,0,26,18,38,1,1
+gno_v83_unified_full,280.94,284.44,284.44,4.61,455.6,528.5,95.87,332.0,93.75,0,0,26,18,38,1,1
