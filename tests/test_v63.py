@@ -21,6 +21,10 @@ class TestGnoV63Fuse16(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.kernel = GnoV63NativeKernel()
 
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.kernel.close()
+
     def test_pure_python_oracle_bit_exactness(self) -> None:
         for regime in (1, 2, 0):
             ref = eval_fuse16_python_oracle(n_ops=960, regime=regime, seed=4001)
