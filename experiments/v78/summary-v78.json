@@ -1,0 +1,82 @@
+{
+  "version": "v7.8-GNO-OS-ALGEBRAIC-DCE-78",
+  "timestamp_utc": "2026-12-08T12:02:06Z",
+  "execution_domain": "cpu_emulated_x86_64",
+  "physical_gpu_ready": false,
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "cpu_cores": 2
+  },
+  "algebraic_compression": {
+    "total_flat_instructions": 464836,
+    "total_os_raw": 32768,
+    "total_os_compiled": 6563,
+    "os_compression_ratio": 4.99,
+    "total_affine_raw": 432064,
+    "super_matrices_built": 2,
+    "detected_loops": 6
+  },
+  "verification": {
+    "total_oracle_checks": 135,
+    "total_oracle_mismatches": 0,
+    "holdout_checks": 60,
+    "holdout_mismatches": 0
+  },
+  "variants": {
+    "c11_scalar_flat_vm": {
+      "compile_median_us": 0.0,
+      "exec_os_median_us": 0.0,
+      "exec_affine_median_us": 0.0,
+      "e2e_median_us": 4126.21,
+      "e2e_min_us": 2134.42,
+      "logical_m_ops_per_sec": 112.65,
+      "speedup_vs_c11_scalar": 1.0,
+      "speedup_vs_v77_warm": 0.1
+    },
+    "v77_super_matrix_warm_1w": {
+      "compile_median_us": 0.0,
+      "exec_os_median_us": 422.39,
+      "exec_affine_median_us": 1.073,
+      "e2e_median_us": 425.23,
+      "e2e_min_us": 418.37,
+      "logical_m_ops_per_sec": 1093.13,
+      "speedup_vs_c11_scalar": 9.7,
+      "speedup_vs_v77_warm": 1.0
+    },
+    "v78_algebraic_os_cold_1w": {
+      "compile_median_us": 3623.28,
+      "exec_os_median_us": 67.07,
+      "exec_affine_median_us": 0.606,
+      "e2e_median_us": 3696.11,
+      "e2e_min_us": 1671.42,
+      "logical_m_ops_per_sec": 125.76,
+      "speedup_vs_c11_scalar": 1.12,
+      "speedup_vs_v77_warm": 0.12
+    },
+    "v78_algebraic_os_warm_1w": {
+      "compile_median_us": 0.0,
+      "exec_os_median_us": 63.95,
+      "exec_affine_median_us": 0.451,
+      "e2e_median_us": 65.48,
+      "e2e_min_us": 63.86,
+      "logical_m_ops_per_sec": 7098.9,
+      "speedup_vs_c11_scalar": 63.01,
+      "speedup_vs_v77_warm": 6.49
+    },
+    "v78_algebraic_os_warm_2w": {
+      "compile_median_us": 0.0,
+      "exec_os_median_us": 128.06,
+      "exec_affine_median_us": 0.94,
+      "e2e_median_us": 130.4,
+      "e2e_min_us": 105.98,
+      "logical_m_ops_per_sec": 3564.8,
+      "speedup_vs_c11_scalar": 31.64,
+      "speedup_vs_v77_warm": 3.26
+    }
+  },
+  "artifacts_sha256": {
+    "v78_algebraic_os_jit.c": "85e40a57e30b",
+    "measurements-v78.csv": "4d75a3a1d651"
+  }
+}
