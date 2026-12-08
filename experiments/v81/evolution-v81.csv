@@ -1,0 +1,11 @@
+candidate,density_thresh_permille,fillin_bias,pow_mode,pow_min_iters,delta_rollback,train_geomean_us,test_geomean_us,train_speedup_vs_v80,test_speedup_vs_v80
+v80_baseline,350,16,0,4,0,361.47,527.07,1.0,1.0
+v81_default,350,16,2,4,1,210.08,229.74,1.721,2.294
+v81_dense_eager,200,16,2,4,1,209.03,288.46,1.729,1.827
+v81_sparse_prefer,550,16,2,4,1,208.52,239.4,1.733,2.202
+v81_low_bias,350,0,2,4,1,238.83,243.71,1.514,2.163
+v81_high_bias,350,128,2,4,1,227.72,221.03,1.587,2.385
+v81_pow_eager,350,16,2,2,1,209.75,224.61,1.723,2.347
+v81_pow_off,350,16,0,4,1,258.8,464.92,1.397,1.134
+v81_no_delta,350,16,2,4,0,232.21,244.67,1.557,2.154
+v81_tuned_cand,250,32,2,3,1,213.65,287.9,1.692,1.831
