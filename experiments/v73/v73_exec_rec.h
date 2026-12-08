@@ -1427,7 +1427,7 @@ static void exec_phase1_v73(V73Shared *sh, uint32_t a, PackedArena73 *pa) {
                 else       { if (!use_quad) exec_p1_b16_p4_ll_pf0_fh(sh, a, pa, parent_pa); else if (!p_quad) exec_p1_b16_p4_ql_pf0_fh(sh, a, pa, parent_pa); else exec_p1_b16_p4_qq_pf0_fh(sh, a, pa, parent_pa); }
             } else {
                 if (do_pf) { if (!use_quad) exec_p1_b16_p4_ll_pf1_m3(sh, a, pa, parent_pa, tx_gate); else if (!p_quad) exec_p1_b16_p4_ql_pf1_m3(sh, a, pa, parent_pa, tx_gate); else exec_p1_b16_p4_qq_pf1_m3(sh, a, pa, parent_pa, tx_gate); }
-                else       { if (!use_quad) exec_p1_b16_p4_ll_pf0_m3(sh, a, pa, parent_pa); else if (!p_quad) exec_p1_b16_p4_ql_pf0_fh_m3(sh, a, pa, parent_pa); else exec_p1_b16_p4_qq_pf0_m3(sh, a, pa, parent_pa); }
+                else       { if (!use_quad) exec_p1_b16_p4_ll_pf0_m3(sh, a, pa, parent_pa); else if (!p_quad) exec_p1_b16_p4_ql_pf0_m3(sh, a, pa, parent_pa); else exec_p1_b16_p4_qq_pf0_m3(sh, a, pa, parent_pa); }
             }
         } else if (bmode == GNO_GT_MODE_GT_B8 && pbmode == GNO_GT_MODE_GT_B8) {
             dispatched = 1;
