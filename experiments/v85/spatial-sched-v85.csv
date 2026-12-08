@@ -1,0 +1,13 @@
+split,workload,num_actors,pattern,total_work,static_imb,1w_p50_us,1w_p95_us,2w_static_p50_us,2w_static_p95_us,2w_static_imb,2w_steal_p50_us,2w_steal_p95_us,2w_steal_imb,2w_steal_claims,oracle_best_mode,auto_mode,auto_p50_us,auto_regret_pct,speedup_auto_vs_1w,speedup_steal_vs_static,digest_hex
+train,train_neg_micro_wave_16,16,uniform,512,1.000,0.07,0.07,1.46,1.49,1.000,1.87,1.90,2.000,4,single_worker_1w,single_worker_1w,0.07,0.00,1.00,0.78,0xee3da31c8ca4d344
+train,train_neg_small_wave_64,64,uniform,4096,1.000,0.73,0.79,1.91,5.95,1.000,8.74,9.32,1.750,16,single_worker_1w,single_worker_1w,0.73,0.00,1.00,0.22,0x4cade3446483b6ca
+train,train_balanced_medium,512,uniform,262144,1.000,124.10,127.57,139.26,184.13,1.000,124.35,165.93,1.000,32,single_worker_1w,single_worker_1w,124.10,0.00,1.00,1.12,0xd95d303763e431d5
+train,train_balanced_heavy,1024,uniform,786432,1.000,431.85,438.47,377.79,385.16,1.000,421.93,501.76,1.000,32,spatial_2w_static,spatial_2w_static,377.79,0.00,1.14,0.90,0xef4dc3b247e1e0a7
+train,train_skew_prefix_80_20,1024,prefix_heavy_80_20,548864,1.761,303.53,368.19,883.45,941.72,1.761,309.84,346.27,1.000,32,single_worker_1w,single_worker_1w,303.53,0.00,1.00,2.85,0x290fca9db21b9dc8
+train,train_skew_ramp,1024,ramp_linear,946184,1.451,538.58,539.48,1839.72,1976.17,1.451,519.74,550.97,1.028,32,spatial_2w_work_steal,spatial_2w_work_steal,519.74,0.00,1.04,3.54,0xdb07074b0b009945
+holdout,holdout_neg_micro_wave_32,32,uniform,1024,1.000,0.13,0.17,1.69,4.40,1.000,1.95,2.01,2.000,8,single_worker_1w,single_worker_1w,0.13,0.00,1.00,0.87,0xfdbfa39b37edb0ce
+holdout,holdout_checkerboard_balanced,1024,checkerboard_balanced,786432,1.000,447.76,480.40,393.28,444.78,1.000,420.73,452.42,1.000,32,spatial_2w_static,spatial_2w_static,393.28,0.00,1.14,0.93,0x3cd10211832bfad4
+holdout,holdout_balanced_large,2048,uniform,1310720,1.000,689.09,699.48,617.51,730.30,1.000,588.05,746.17,1.000,64,spatial_2w_work_steal,spatial_2w_static,617.51,5.01,1.12,1.05,0x7da8a503b9c4101b
+holdout,holdout_skew_suffix_80_20,1024,suffix_heavy_80_20,548864,1.761,303.48,367.66,599.34,614.01,1.761,283.30,347.09,1.015,32,spatial_2w_work_steal,single_worker_1w,303.48,7.12,1.00,2.12,0xa970a1a17f4c7f1f
+holdout,holdout_bimodal_front_burst,1024,bimodal_front_burst,636736,1.846,366.84,400.19,934.68,977.21,1.846,342.27,375.44,1.035,32,spatial_2w_work_steal,single_worker_1w,366.84,7.18,1.00,2.73,0xf070615ebbd33320
+holdout,holdout_tail_spike_90_10,1024,tail_spike_90_10,466816,1.719,252.89,257.42,484.63,545.24,1.719,255.77,270.71,1.035,32,single_worker_1w,single_worker_1w,252.89,0.00,1.00,1.89,0xd80f0f6ee7a62aa2
