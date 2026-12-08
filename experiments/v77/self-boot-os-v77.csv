@@ -1,0 +1,5 @@
+mode,p50_us,p99_us,kticks_per_s,batch_p95_us,total_macs,ckpt_kb,runtime_mallocs,mutex_ops,stale_rejected,digest_match,speedup_vs_posix
+posix_ref_os,64401.7,75743.34,4.47,105.22,69468160,2340.0,864,8480,23,1,1.0
+gno_no_delta,136.34,6183.5,2112.32,9.91,753664,30.81,0,0,23,1,472.36
+gno_no_batch,216.97,5504.81,1327.38,3.87,943680,89.38,0,0,23,1,296.82
+gno_self_boot_full,89.93,6130.75,3202.63,8.7,141248,15.88,0,0,23,1,716.13
