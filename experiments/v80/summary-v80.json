@@ -1,0 +1,69 @@
+{
+  "version": "v8.0-GNO-AUTONOMOUS-GPU-MEGAKERNEL",
+  "timestamp_utc": "2026-12-08T23:17:16Z",
+  "execution_domain": "cpu_emulated_x86_64",
+  "physical_gpu_ready": false,
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "cpu_cores": 2
+  },
+  "megakernel_codegen": {
+    "total_flat_instructions": 464836,
+    "total_os_raw": 32768,
+    "total_os_compiled": 6563,
+    "super_matrices_built": 2,
+    "detected_loops": 6,
+    "dag_nodes": 8,
+    "host_dual_target_exec_us": 309.26,
+    "host_dual_target_m_ops_per_sec": 1503.05,
+    "codegen_oracle_checks": 12,
+    "codegen_oracle_mismatches": 0,
+    "asan_ubsan_pass": true
+  },
+  "v80_zero_regret_meta_search": {
+    "backend_oracle_checks": 280,
+    "backend_oracle_mismatches": 0,
+    "train_oracle_sum_p50_us": 2105.18,
+    "holdout_oracle_sum_p50_us": 2616.04,
+    "algorithms": {
+      "random_search": {
+        "holdout_mean_p50_us": 2700.55,
+        "holdout_mean_p99_us": 3005.04,
+        "holdout_regret_pct": 3.23,
+        "best_policy_holdout_choices": {
+          "cold_non_periodic_sparse": "c11_scalar_flat",
+          "warm_hot_tx_multiloop": "v78_alg_os_1w",
+          "massive_sparse_2core": "c11_scalar_flat",
+          "warm_mixed_skew_medium": "v78_alg_os_1w"
+        }
+      },
+      "evolutionary_es": {
+        "holdout_mean_p50_us": 2682.7,
+        "holdout_mean_p99_us": 2984.86,
+        "holdout_regret_pct": 2.55,
+        "best_policy_holdout_choices": {
+          "cold_non_periodic_sparse": "c11_scalar_flat",
+          "warm_hot_tx_multiloop": "v78_alg_os_1w",
+          "massive_sparse_2core": "c11_scalar_flat",
+          "warm_mixed_skew_medium": "v78_alg_os_1w"
+        }
+      },
+      "bayesian_gp_ei": {
+        "holdout_mean_p50_us": 2666.97,
+        "holdout_mean_p99_us": 2943.65,
+        "holdout_regret_pct": 1.95,
+        "best_policy_holdout_choices": {
+          "cold_non_periodic_sparse": "c11_scalar_flat",
+          "warm_hot_tx_multiloop": "v78_alg_os_1w",
+          "massive_sparse_2core": "c11_scalar_flat",
+          "warm_mixed_skew_medium": "v78_alg_os_1w"
+        }
+      }
+    }
+  },
+  "artifacts_sha256": {
+    "gno_v80_sm90_megakernel.cuh": "8a7f7750bcbe",
+    "cuda_codegen.py": "f67a225a6c8c"
+  }
+}
