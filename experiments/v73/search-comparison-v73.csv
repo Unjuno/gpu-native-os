@@ -1,0 +1,13 @@
+method,search_seed,budget,best_train_score,best_cfg_json
+random_search,7301,36,0.4163,"{""ipc_ring_bits"": 6, ""load_factor_pct"": 45, ""probe_step_mode"": 0, ""promote_thresh"": 8, ""rho_thresh_pct"": 200, ""ro_sparse_pf"": 2, ""rw_batch_split"": 2, ""skew_mult"": 24}"
+random_search,7302,36,0.5412,"{""ipc_ring_bits"": 10, ""load_factor_pct"": 55, ""probe_step_mode"": 1, ""promote_thresh"": 32, ""rho_thresh_pct"": 200, ""ro_sparse_pf"": 0, ""rw_batch_split"": 0, ""skew_mult"": 24}"
+random_search,7303,36,0.4484,"{""ipc_ring_bits"": 10, ""load_factor_pct"": 70, ""probe_step_mode"": 2, ""promote_thresh"": 8, ""rho_thresh_pct"": 150, ""ro_sparse_pf"": 2, ""rw_batch_split"": 0, ""skew_mult"": 6}"
+evolutionary_ea,7301,36,0.4001,"{""ipc_ring_bits"": 6, ""load_factor_pct"": 80, ""probe_step_mode"": 0, ""promote_thresh"": 8, ""rho_thresh_pct"": 150, ""ro_sparse_pf"": 2, ""rw_batch_split"": 1, ""skew_mult"": 24}"
+evolutionary_ea,7302,36,0.4578,"{""ipc_ring_bits"": 6, ""load_factor_pct"": 65, ""probe_step_mode"": 2, ""promote_thresh"": 64, ""rho_thresh_pct"": 150, ""ro_sparse_pf"": 1, ""rw_batch_split"": 0, ""skew_mult"": 6}"
+evolutionary_ea,7303,36,0.6373,"{""ipc_ring_bits"": 10, ""load_factor_pct"": 80, ""probe_step_mode"": 2, ""promote_thresh"": 64, ""rho_thresh_pct"": 150, ""ro_sparse_pf"": 1, ""rw_batch_split"": 0, ""skew_mult"": 12}"
+bayesian_gp_bo,7301,36,0.627,"{""ipc_ring_bits"": 8, ""load_factor_pct"": 80, ""probe_step_mode"": 0, ""promote_thresh"": 16, ""rho_thresh_pct"": 120, ""ro_sparse_pf"": 1, ""rw_batch_split"": 0, ""skew_mult"": 24}"
+bayesian_gp_bo,7302,36,0.5161,"{""ipc_ring_bits"": 6, ""load_factor_pct"": 45, ""probe_step_mode"": 1, ""promote_thresh"": 8, ""rho_thresh_pct"": 150, ""ro_sparse_pf"": 2, ""rw_batch_split"": 0, ""skew_mult"": 6}"
+bayesian_gp_bo,7303,36,0.6582,"{""ipc_ring_bits"": 10, ""load_factor_pct"": 55, ""probe_step_mode"": 0, ""promote_thresh"": 8, ""rho_thresh_pct"": 120, ""ro_sparse_pf"": 1, ""rw_batch_split"": 2, ""skew_mult"": 6}"
+paired_gp_bo,7301,36,0.3387,"{""ipc_ring_bits"": 10, ""load_factor_pct"": 45, ""probe_step_mode"": 2, ""promote_thresh"": 8, ""rho_thresh_pct"": 150, ""ro_sparse_pf"": 2, ""rw_batch_split"": 0, ""skew_mult"": 12}"
+paired_gp_bo,7302,36,0.4132,"{""ipc_ring_bits"": 8, ""load_factor_pct"": 70, ""probe_step_mode"": 2, ""promote_thresh"": 8, ""rho_thresh_pct"": 120, ""ro_sparse_pf"": 1, ""rw_batch_split"": 1, ""skew_mult"": 12}"
+paired_gp_bo,7303,36,0.5176,"{""ipc_ring_bits"": 8, ""load_factor_pct"": 80, ""probe_step_mode"": 0, ""promote_thresh"": 64, ""rho_thresh_pct"": 200, ""ro_sparse_pf"": 2, ""rw_batch_split"": 2, ""skew_mult"": 24}"
