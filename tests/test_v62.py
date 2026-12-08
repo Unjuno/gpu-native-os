@@ -16,6 +16,9 @@ from experiments.v62.shell import GnoShellV62
 
 
 class TestV62Vec16(unittest.TestCase):
+    def tearDown(self) -> None:
+        GnoV62NativeKernel().close()
+
     def test_oracle_bit_exact_and_zero_malloc_slab(self) -> None:
         k = GnoV62NativeKernel()
         for reg in (1, 2, 0):
