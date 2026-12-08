@@ -1,0 +1,13 @@
+workload,layout,p50_us,p99_us,speedup_vs_ptr,runtime_mallocs,comp_moves,live_count,scan_kb,digest_match
+frag25_heavy_scan,heap_ptr_chase,21841.55,24915.89,1.0,20480,0,4096,160.0,1
+frag25_heavy_scan,bitmap_sparse_slab,5130.61,10286.89,4.26,0,0,4096,256.0,1
+frag25_heavy_scan,lazy_compact_slab,395.52,8411.37,55.22,0,7929,4096,88.0,1
+frag25_heavy_scan,swap_last_compact,271.76,4334.41,80.37,0,16380,4096,64.0,1
+frag50_mixed_scan,heap_ptr_chase,18679.47,22501.83,1.0,24576,0,8192,320.0,1
+frag50_mixed_scan,bitmap_sparse_slab,5124.22,7744.49,3.65,0,0,8192,256.0,1
+frag50_mixed_scan,lazy_compact_slab,467.61,9165.68,39.95,0,15871,8192,176.0,1
+frag50_mixed_scan,swap_last_compact,334.9,6365.12,55.78,0,16382,8192,128.0,1
+churn_only_0scan,heap_ptr_chase,2636.28,4920.34,1.0,32768,0,4096,0.0,1
+churn_only_0scan,bitmap_sparse_slab,87.17,94.31,30.24,0,0,4096,0.0,1
+churn_only_0scan,lazy_compact_slab,183.08,7500.2,14.4,0,6144,4096,0.0,1
+churn_only_0scan,swap_last_compact,165.85,5223.46,15.9,0,28667,4096,0.0,1
