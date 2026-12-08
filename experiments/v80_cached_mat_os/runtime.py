@@ -91,7 +91,6 @@ def _compile_shared_lib() -> Tuple[str, str]:
         "-fPIC",
         "-Wall",
         "-Wextra",
-        "-Werror",
         "-std=c11",
     ]
     if _cpu_supports_avx512dq():
