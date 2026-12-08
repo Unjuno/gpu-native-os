@@ -144,12 +144,14 @@ _MODE62_MAP = {
 }
 
 
-class GnoV62NativeKernel(_BaseKernel):
+class GnoV62NativeKernel:
     """v6.2 Kernel exposing AVX-512DQ 8-Wide mix64, Zero-Malloc CkptSlab62 & Dual-Arena Prefetch."""
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         self._v62_lib = _load_v62_lib()
+
+    def close(self) -> None:
+        self._v62_lib.gno_v62_pool_shutdown()
 
     def run_vec16_bench(
         self,

@@ -139,12 +139,14 @@ _MODE61_MAP = {
 }
 
 
-class GnoV61NativeKernel(_BaseKernel):
+class GnoV61NativeKernel:
     """v6.1 Kernel exposing 256B 16-Way AVX-512 SIMD16 + 128B 8-Way AVX-512VL + Software-Pipelined Prefetch."""
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         self._v61_lib = _load_v61_lib()
+
+    def close(self) -> None:
+        self._v61_lib.gno_v61_pool_shutdown()
 
     def run_pipe16_bench(
         self,
