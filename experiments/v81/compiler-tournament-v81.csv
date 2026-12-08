@@ -1,0 +1,5 @@
+optimizer,budget_used,tile_len,max_fuse_depth,max_dup_fanout,train_p50_us,holdout_p50_us,holdout_speedup_vs_naive,holdout_gmem_red_pct,oracle_match
+random_search,24,512,12,1,60.613,56.5,1.941,80.58,1
+evolutionary_ea,24,1024,2,1,64.061,58.833,1.864,43.69,1
+simulated_annealing,24,256,6,1,66.069,61.405,1.786,73.79,1
+surrogate_gp_ei,24,1024,4,1,59.441,57.876,1.895,64.08,1
