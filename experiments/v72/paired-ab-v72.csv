@@ -1,0 +1,8 @@
+hypothesis,regime,workers,n_ops,pairs,rw_split_vec8_reads,a_tot_med_us,b_tot_med_us,tot_delta_pct,tot_wins,a_exec_med_us,b_exec_med_us,exec_delta_pct,exec_wins
+H1_adapt_rw_split,mixed_skew,1,184320,24,0,7679.3,7736.27,0.6,9/24,6042.49,5574.18,-0.37,14/24
+H1_adapt_rw_split,mixed_skew,2,184320,24,0,7959.29,8021.79,-3.55,13/24,6748.87,6332.99,1.53,11/24
+H1_adapt_rw_split,massive_sparse,1,184320,24,0,8639.22,8544.05,-0.78,14/24,6896.85,5067.4,-1.02,17/24
+H1_adapt_rw_split,massive_sparse,2,184320,24,48497,9460.04,9537.38,-4.13,14/24,6403.9,7334.48,0.05,12/24
+H1_adapt_rw_split,hot_overwrite,1,184320,24,0,4238.68,4208.61,-0.83,15/24,3729.14,3735.76,-0.33,13/24
+H1_adapt_rw_split,hot_overwrite,2,184320,24,0,7327.26,7346.9,-11.28,14/24,5385.06,5408.11,-10.91,15/24
+H2_split_pf_gather,massive_sparse,2,184320,24,48497,4169.24,4212.18,0.77,11/24,3067.84,3103.86,1.63,10/24
