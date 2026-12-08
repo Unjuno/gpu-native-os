@@ -1,0 +1,7 @@
+regime,mode,workers,n_ops,reps,p50_us,p95_us,p99_us,m_ops_p50,retained_bytes,ctrl_triggered
+mixed_skew,posix_pipe_criu,2,184320,9,19946.34,28311.61,31367.41,9.241,13131776,0
+mixed_skew,v74_regime,2,184320,9,4061.8,6872.25,7314.14,45.379,516564,0
+massive_sparse,posix_pipe_criu,2,184320,9,115335.51,157192.86,162535.76,1.598,60235776,0
+massive_sparse,v74_regime,2,184320,9,4041.57,8327.14,9938.06,45.606,785736,0
+hot_overwrite,posix_pipe_criu,2,184320,9,2136.91,2789.61,2936.36,86.255,471040,0
+hot_overwrite,v74_regime,2,184320,9,2294.23,2416.83,2439.22,80.341,88320,15
