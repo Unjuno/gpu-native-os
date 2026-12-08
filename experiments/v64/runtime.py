@@ -149,12 +149,14 @@ _MODE64_MAP = {
 }
 
 
-class GnoV64NativeKernel(_BaseKernel):
+class GnoV64NativeKernel:
     """v6.4 Kernel exposing Per-ASID Adaptive Prefetch Gating, 12B SoA Ckpt Slab, 100%-SIMD IPC & Buffered 8-Wide Recovery."""
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         self._v64_lib = _load_v64_lib()
+
+    def close(self) -> None:
+        self._v64_lib.gno_v64_pool_shutdown()
 
     def run_adapt16_bench(
         self,

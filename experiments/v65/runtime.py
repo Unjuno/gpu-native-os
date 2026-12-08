@@ -155,12 +155,14 @@ _MODE65_MAP = {
 }
 
 
-class GnoV65NativeKernel(_BaseKernel):
+class GnoV65NativeKernel:
     """v6.5 Kernel exposing Coalesced 8 KiB L1d Union Sector Filter & Batched 8-Wide AVX-512DQ Execution Read Hashing."""
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         self._v65_lib = _load_v65_lib()
+
+    def close(self) -> None:
+        self._v65_lib.gno_v65_pool_shutdown()
 
     def run_union16_bench(
         self,

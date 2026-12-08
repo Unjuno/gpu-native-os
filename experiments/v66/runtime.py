@@ -158,12 +158,14 @@ _MODE66_MAP = {
 }
 
 
-class GnoV66NativeKernel(_BaseKernel):
+class GnoV66NativeKernel:
     """v6.6 Kernel exposing Compile-Time Specialized `vec8` Read Hashing & Zero-Malloc Flat IPC Ring."""
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         self._v66_lib = _load_v66_lib()
+
+    def close(self) -> None:
+        self._v66_lib.gno_v66_pool_shutdown()
 
     def run_spec16_bench(
         self,

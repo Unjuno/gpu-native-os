@@ -146,12 +146,14 @@ _MODE63_MAP = {
 }
 
 
-class GnoV63NativeKernel(_BaseKernel):
+class GnoV63NativeKernel:
     """v6.3 Kernel exposing SoA key_op/vals, Contiguous 4 MiB root_flat & Universal 2-Page AVX-512DQ m4 Recovery."""
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         self._v63_lib = _load_v63_lib()
+
+    def close(self) -> None:
+        self._v63_lib.gno_v63_pool_shutdown()
 
     def run_fuse16_bench(
         self,
