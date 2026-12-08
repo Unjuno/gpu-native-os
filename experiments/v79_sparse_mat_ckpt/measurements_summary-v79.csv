@@ -1,0 +1,17 @@
+workload,mode,samples,p50_us,p95_us,speedup_vs_m0,ckpt_bytes,ckpt_reduction,nnz_executed,gate
+mat_block_diag_sparse,M0_dense_step,16,327.0,852.31,1.0,32768,1.0,8192,DENSE_STEP
+mat_block_diag_sparse,M1_dense_compose,16,38.32,42.21,8.53,32768,1.0,1024,DENSE_COMP
+mat_block_diag_sparse,M2_sparse_step,16,19.26,22.3,16.98,32768,1.0,288,SPARSE_STEP
+mat_block_diag_sparse,M3_sparse_gate_delta,16,22.37,536.27,14.62,4100,7.99,36,SPARSE_COMP
+mat_medium_sparse,M0_dense_step,16,326.3,848.95,1.0,32768,1.0,8192,DENSE_STEP
+mat_medium_sparse,M1_dense_compose,16,41.5,62.82,7.86,32768,1.0,1024,DENSE_COMP
+mat_medium_sparse,M2_sparse_step,16,26.7,28.28,12.22,32768,1.0,640,SPARSE_STEP
+mat_medium_sparse,M3_sparse_gate_delta,16,24.67,27.8,13.23,16388,2.0,80,SPARSE_COMP
+mat_dense_100pct,M0_dense_step,16,327.15,2346.86,1.0,32768,1.0,8192,DENSE_STEP
+mat_dense_100pct,M1_dense_compose,16,68.2,2097.85,4.8,32768,1.0,1024,DENSE_COMP
+mat_dense_100pct,M2_sparse_step,16,161.46,707.01,2.03,32768,1.0,8192,SPARSE_STEP
+mat_dense_100pct,M3_sparse_gate_delta,16,68.69,100.99,4.76,32772,1.0,1024,DENSE_COMP
+holdout_fillin_chain,M0_dense_step,16,329.41,2356.69,1.0,32768,1.0,8192,DENSE_STEP
+holdout_fillin_chain,M1_dense_compose,16,40.91,44.94,8.05,32768,1.0,1024,DENSE_COMP
+holdout_fillin_chain,M2_sparse_step,16,24.09,25.75,13.67,32768,1.0,512,SPARSE_STEP
+holdout_fillin_chain,M3_sparse_gate_delta,16,34.13,1646.68,9.65,32772,1.0,512,SPARSE_STEP
