@@ -1,0 +1,8 @@
+method,eval_budget,density_thresh_permille,compact_thresh_permille,min_blk_instr_for_fuse,min_t_for_dyadic,delta_rollback,train_geomean_us,test_geomean_us,train_vs_scalar,test_vs_scalar
+scalar_baseline,0,350,700,8,4,1,1411.93,2017.5,1.0,1.0
+cfg_pc_compact_only,0,350,700,8,4,1,651.51,911.27,2.167,2.214
+v84_auto_default,0,350,700,8,4,1,399.95,486.58,3.53,4.146
+v84_no_delta,0,350,700,8,4,0,686.44,748.37,2.057,2.696
+random_search_b16,16,550,800,32,2,1,437.61,363.11,3.226,5.556
+coord_ascent_b16,16,350,700,8,2,1,314.4,350.35,4.491,5.758
+evo_search_b16,16,350,850,16,16,1,315.59,357.57,4.474,5.642
