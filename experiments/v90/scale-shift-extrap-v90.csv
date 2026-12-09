@@ -1,0 +1,5 @@
+workload,naive_us,v87_us,v89_frozen_us,v89_frozen_reg_pct,cold_phys_us,cold_phys_reg_pct,warm_phys_cfg,warm_phys_us,warm_phys_reg_pct,oracle_cfg,oracle_us
+scale_n128_l16_bdiag_pmpt,10343.37,397.67,416.75,4.80,397.67,0.00,d8_t64_c1_u0,416.75,4.80,d8_t64_c1_u1,397.67
+scale_n128_l16_er_trap,950.68,2768.85,426.97,0.00,426.97,0.00,d1_t64_c1_u1,426.97,0.00,d1_t64_c1_u1,426.97
+scale_n128_l16_band_bw3,7490.73,1320.31,1320.31,11.98,1320.31,11.98,d2_t64_c1_u1,1179.03,0.00,d2_t64_c1_u1,1179.03
+scale_n128_l16_neg_cold_bw5,2146.07,1509.85,1509.85,37.93,1094.63,0.00,d1_t64_c1_u1,1094.63,0.00,d1_t64_c1_u1,1094.63
