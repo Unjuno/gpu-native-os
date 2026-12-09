@@ -1,0 +1,6 @@
+method,objective,budget_used,train_geomean,train_worst_ratio,test_geomean,test_worst_ratio,init_window,serial_fallback_thresh,indep_init_window,indep_shrink_permille,direct_serial_mem_thresh,enable_path_taint,enable_blind_fastpath,te_kv_hot64,te_cold_tainted_512,te_cas_128,te_watermark_32
+v87_auto_default,default,1,1.4258,0.8939,1.1735,0.8496,128,12,512,400,64,1,1,0.9391,1.1647,0.8496,2.0405
+random_geomean_b16,geomean,16,1.6059,0.9049,1.139,0.8434,64,12,128,600,0,0,1,0.8434,1.1023,0.908,1.9935
+coord_geomean_b16,geomean,16,1.9128,1.0732,1.2205,0.8645,128,12,128,600,32,0,1,0.8645,1.1357,0.9194,2.4584
+evo_cvar_b16,cvar_minimax,16,1.5641,0.8704,1.3021,0.919,128,8,512,400,64,0,1,0.9846,1.4834,0.919,2.1418
+coord_cvar_b16,cvar_minimax,16,1.8496,1.063,1.2575,0.871,128,8,128,600,32,0,1,0.871,1.5521,0.8844,2.0917
