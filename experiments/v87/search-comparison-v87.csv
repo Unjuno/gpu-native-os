@@ -1,0 +1,11 @@
+method,split,budget,policy,n_cases,no_regress,near_oracle,gmean_vs_direct,worst_vs_direct,gmean_vs_oracle,worst_vs_oracle
+v86_auto4_uncached,train,0,"(125, 600, 200, 250, 32)",16,16,10,31.99,2.507,0.852,0.472
+v86_auto4_uncached,held_out_test,0,"(125, 600, 200, 250, 32)",14,14,8,23.829,2.002,0.87,0.459
+v87_auto4_default,train,1,"(125, 600, 200, 250, 32)",16,16,16,38.207,4.114,1.018,0.913
+v87_auto4_default,held_out_test,1,"(125, 600, 200, 250, 32)",14,14,12,26.319,2.058,0.961,0.472
+random_search_b24,train,24,"(125, 600, 200, 250, 32)",16,16,15,38.29,4.083,1.02,0.893
+random_search_b24,held_out_test,24,"(125, 600, 200, 250, 32)",14,14,12,26.352,2.079,0.962,0.467
+coord_ascent_b24,train,24,"(125, 600, 200, 200, 32)",16,16,15,38.429,4.072,1.024,0.87
+coord_ascent_b24,held_out_test,24,"(125, 600, 200, 200, 32)",14,14,12,26.537,2.071,0.969,0.459
+evo_search_b24,train,24,"(125, 600, 200, 320, 32)",16,16,15,37.576,4.007,1.001,0.85
+evo_search_b24,held_out_test,24,"(125, 600, 200, 320, 32)",14,14,12,25.602,1.966,0.935,0.474
