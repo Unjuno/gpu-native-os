@@ -1,46 +1,76 @@
-# GPU-Native OS (`gpu-native-os`) — v4.2 Self-Hosting & Shootdown-Free VM Platform
+# GPU-Native OS (`gpu-native-os`)
 
-> **Vision**: Abandon legacy CPU-centric OS stacks and build a **first-principles GPU-Native OS kernel** — where scheduling/preemption, shootdown-free virtual memory (`GNO-VM`), lock-free memory allocation (`GNO-MM`), hierarchical persistent storage (`GNO-VFS`/`GNO-FSIMG`), zero-copy networking (`GNO-NET`), and in-kernel self-hosting CLI (`GNO-SELF` + `GNO-C`) live natively on GPU-friendly flat arrays with zero host pointers.
+> **Vision**: Redesign the operating system from first principles for GPU execution — representing machine instructions as exact modular integer ($\mathbb{Z}/2^{64}\mathbb{Z}$) affine/tensor transformations alongside explicit non-linear and transactional memory primitives, with zero host pointers, hierarchical runtime granularity selection, sparse delta updates, and strict differential verification against independent scalar oracles.
 
-## Developer Quickstart (Try the OS CLI in 5 Seconds)
+## Repository Status (`main`)
+
+`main` currently contains **80 verified experiment directories** (`experiments/v01` through `experiments/v86_conflict_graph` and `experiments/v86_warp_batch_coalesce`) and **79 regression test suites** (`tests/test_prototypes.py` through `tests/test_v86_conflict_graph.py` / `tests/test_v86_warp_batch_coalesce.py`).
+
+- **Latest Exact Tensor-ISA & Conflict-Graph Milestone (`v8.6`)**: [`experiments/v86_conflict_graph/`](experiments/v86_conflict_graph/README.md) — 20-opcode exact $\mathbb{Z}/2^{64}\mathbb{Z}$ ISA, sound compile-time monotone load-taint analysis, 3-channel $O(1)$ generation-stamped out-of-order independent-set OCC commit, commutative atomic opcodes (`OP_ATOMIC_ADD_IND`, `OP_ATOMIC_XOR_IND`), and L1-tiled blind-write fast path (`1.105x–1.385x` vs `v8.5`, up to `9.036x` vs `scalar_serial` on `cycle3_untainted_hot256` and `3.285x` / `9.668 M tx/s` on `atomic_hotkey_16`).
+- **Latest Multi-Program Plan Cache & Warp Coalescing Milestone (`v8.6`)**: [`experiments/v86_warp_batch_coalesce/`](experiments/v86_warp_batch_coalesce/README.md) — Multi-program batch-dispatch coalescing, two-level sparse dyadic plan cache hierarchy (`v83_multiprog_lru_os`–`v85_l1l2_plan_hierarchy`), and spatial 32-lane warp partitioning with per-warp fault isolation.
+- **Latest Interactive Developer OS Platform (`v4.2`)**: [`experiments/v42/`](experiments/v42/README.md) — Self-hosting shell ring (`GNO-SELF`), shootdown-free epoch-tagged virtual memory & Warp-TLB (`GNO-VM`), hierarchical VFS/FSIMG, GPU framebuffer terminal (`GNO-TTY`/`GNO-GFX`), `GNO-C` predicated compiler, lock-free slab allocator (`GNO-MM`), preemptive scheduler (`GNO-SCHED`), and zero-copy networking (`GNO-NET`).
+
+## Quickstart
 
 ```bash
-# Boot the interactive GPU-Native OS v4.2 CLI (GNO-VM + GNO-SELF + Full 5-Pillar Platform)
+# 1. Verify the latest v8.x Exact Tensor-ISA, OCC/Conflict-Graph & Multi-Program Plan Cache suites
+python3 -m unittest \
+  tests/test_prototypes.py \
+  tests/test_v80.py tests/test_v81.py tests/test_v82.py tests/test_v83.py tests/test_v84.py \
+  tests/test_v85_occ_wave.py tests/test_v86_conflict_graph.py \
+  tests/test_v83_multiprog_lru_os.py tests/test_v84_scan_resistant_cache.py \
+  tests/test_v85_l1l2_plan_hierarchy.py tests/test_v86_warp_batch_coalesce.py -v
+
+# 2. Reproduce v8.6 Conflict-Graph Tensor-ISA crossover & policy search benchmarks
+python3 -m experiments.v86_conflict_graph.experiment
+
+# 3. Boot the interactive GPU-Native OS v4.2 CLI (GNO-VM + GNO-SELF + 5-Pillar Platform)
 python3 -m experiments.v42.cli --interactive --image my_gpu_os.gnoi
 
-# Run the automated GNO-VM shootdown-free virtual memory demo & export a live 640x200 GPU RGBA32 screenshot
-python3 -m experiments.v42.cli --demo --save-png experiments/v42/gno_v42_terminal.png
-
-# Run all 33 verified regression suites (v0.5 through v4.2)
+# 4. Run the entire repository regression test discovery suite
 python3 -m unittest discover -s tests -v
 
-# Build & run the turnkey physical NVIDIA GPU (SM70+) benchmark harness
+# 5. Build & run the turnkey physical NVIDIA GPU (SM70+) benchmark kit (requires nvcc + NVIDIA GPU)
 make -C experiments/v40 gpu-bench ARCH=sm_80
 ```
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the H/T/D/C/U scientific protocol and how to submit physical GPU (`nvcc`) or optimization PRs. A ready-to-enable GitHub Actions CI template is included at [`experiments/v40/ci-workflow-template.yml`](experiments/v40/ci-workflow-template.yml).
+## Architecture & Research Phases on `main`
 
-## Architecture Overview (Complete GPU-Native OS Stack)
+Every subsystem and kernel shares flat, zero-host-pointer C11/CUDA ABIs verified bit-for-bit (`0` mismatches) against independent Pure-Python exact scalar reference oracles.
 
-Every subsystem shares a flat, zero-host-pointer C11/CUDA ABI verified bit-for-bit against independent pure-Python reference oracles:
+| Phase | Versions | Directory Range | Core Architectural Contributions |
+|---|---|---|---|
+| **I. Foundations & Codegen** | `v0.1`–`v0.7` | `experiments/v01/`–`v07/` | Virtual GPU scheduler, exact 8/32/64-bit guest ISA, segmented atomics & rollback transactions, dynamic batching, algebraic compiler, and initial CUDA/OpenCL codegen |
+| **II. Hostless Microkernel & KVFS** | `v1.0`–`v2.6` | `experiments/v10/`–`v26/` | Hostless vs. minimal-CPU evaluation, AVX-512 wave vectorization, capability subsumption, `GNO-Lang`, 2-level VM & slab heap, ACID KVFS (`GNO-KVFS`), O(1)-commit WAL ring, and register-resident priority-bitmask scheduler |
+| **III. 5-Pillar Developer OS Platform** | `v3.0`–`v4.2` | `experiments/v30/`–`v42/` | Hierarchical VFS (`GNO-VFS`), `640×200` RGBA32 GPU terminal (`GNO-TTY`/`GNO-GFX`), `GNO-C` predicated compiler, zero-copy IPC & collective DAGs (`GNO-IPC`/`GNO-DAG`), cold-boot disk images (`GNO-FSIMG`), preemptive scheduler (`GNO-SCHED`), warp-coalesced slab (`GNO-MM`), Flat-SoA networking (`GNO-NET`), self-hosting shell ring (`GNO-SELF`), and shootdown-free Warp-TLB (`GNO-VM`) |
+| **IV. Transactional CoW, SIMD Arenas & Formal Proving** | `v4.3`–`v7.4` | `experiments/v43/`–`v74/` | Trap-free CoW & sparse checkpointing (`v43`–`v46`), zero-alloc generation-stamped slab arenas (`v50`–`v55`), 4-way/8-way SIMD bucketed arenas & AVX-512 wavefront execution (`v56`–`v65`), fused indexing/compaction (`v66`–`v69`), formal verification (`v70`–`v71`), adaptive RW-splitting (`v72`), and evolutionary/regime policy search (`v73`–`v74`) |
+| **V-A. Exact $\mathbb{Z}/2^{64}\mathbb{Z}$ Tensor-ISA & Conflict-Graph OCC** | `v8.0`–`v8.6` | `experiments/v80/`–`v84/`, `v85_occ_wave/`, `v86_conflict_graph/` | 64-lane exact $\mathbb{Z}/2^{64}\mathbb{Z}$ affine tensor VM (`v80`), hybrid affine/non-linear $O(\log T)$ matrix exponentiation (`v81`), divergent loop dyadic power basis & unique-$T$ bucketing (`v82`), PC-bucket CFG compaction & self-loop collapsing (`v83`), multi-block affine cycle collapsing & indirect memory OCC (`v84`), strict-serializable two-phase OCC waves with Phase-0 hoisting (`v85_occ_wave`), and taint-gated OOO conflict-graph independent-set commit + commutative atomics (`v86_conflict_graph`) |
+| **V-B. Multi-Program Plan Cache & Spatial Warp Partitioning** | `v8.3`–`v8.6` | `experiments/v83_multiprog_lru_os/`–`v86_warp_batch_coalesce/` | 8-slot zero-allocation LRU multi-program plan cache (`v83`), scan-resistant cache (`v84`), two-level L1/L2 compact sparse dyadic plan hierarchy (`v85`), and multi-program batch-dispatch coalescing with spatial 32-lane warp partitioning & per-warp fault isolation (`v86`) |
 
-| Layer | Implementation | Key First-Principles Design |
-|---|---|---|
-| **Microkernel Core (`v2.3`–`v2.6`)** | `experiments/v26/` | Flat `8×N` SoA (dead-register plane skipping), 48-byte register-resident 3-tier priority bitmask (`pmask[3][2]`), multi-tenant ACID Pub/Sub, 64-bit sparse WAL (**171.41 M tasks/s** 32b, **136.75 M tasks/s** 64b) |
-| **Hierarchical Filesystem (`GNO-VFS`)** | `experiments/v30/` | Flat `256` inodes + `512 × 256B` blocks, 64-bit sparse dirty-inode/block WAL (**-99.5% bytes**, **260×** faster commit), bit-exact crash rollback |
-| **GPU Terminal & Framebuffer (`GNO-TTY` / `GNO-GFX`)** | `experiments/v30/` | `80×25` text grid → `640×200` RGBA32 (`128,000` pixels) from `1 KB` 8×8 font ROM; adaptive 64-bit dirty-cell bitmask rasterizer (**0.85 µs / 1.17M FPS** for 1-line updates, **31.13×** vs scalar) |
-| **Interactive Shell & Native SIMD/JIT (`GNO-Shell`)** | `experiments/v31/` | `ls`, `cd`, `mkdir`, `cat`, `write`, `rm`, `sync`, `crash_test`, `ps`, `sh`, pipes (`\| grep`, `\| wc`), and 3-backend native executor (`interp` / 256-lane L1d SoA / fused JIT up to **12.69 B tasks/s** on `vecadd.gno`) |
-| **High-Level Language (`GNO-C`)** | `experiments/v32/` | Built-in `cc` compiler (`let`, `for`, `if/else` lowered to warp-divergence-free predicated `SEL` ops) reaching **3.03 B tasks/s (403.68×)** on `collatz.gnoc` and **7.00 B tasks/s (240.00×)** on `clamp.gnoc` |
-| **Zero-Copy IPC & N-Stage Collective DAGs (`GNO-IPC` / `GNO-DAG`)** | `experiments/v33/`, `v34/` | Multi-process `in0` stream pipes (`dag`, `dag_n`) with decoupled 256-lane AVX-512 map+reduce (`SUM`/`XOR`/`MIN`/`MAX`/`COUNT_NZ`), **2.21–3.48 B tasks/s**, **0 B** intermediate DRAM traffic |
-| **Cold-Boot Disk Persistence (`GNO-FSIMG`)** | `experiments/v35/`, `v36/` | Sparse bitmask-compacted `GNOI` images (`save_img`/`load_img`/`--image`, **-95.9%** size, SHA-256 tamper rejection); native C11 `__builtin_ctzll` engine at **2.86 µs** (**57.9×** faster than Python) |
-| **Multi-Core/SM Worker Pool (`GNO-MP`)** | `experiments/v36/` | Persistent lock-free `pthread` SM pool (`nproc`, `dag_mp`, 64B cache-line-isolated `WorkerAcc`), **4.67 B tasks/s** (**2.02×** scaling on 2 cores for `1,048,576` tasks, **0 B** DRAM) |
-| **Preemptive Tile Scheduler & Shared Memory (`GNO-SCHED` / `GNO-SHM`)** | `experiments/v37/` | 32-slot lock-free 4-priority bitmask (`__builtin_ctz` / CUDA `__ffs`), zero-register-spill tile preemption cutting `P0` Head-of-Line latency **111.53×** (P50; up to **197.4×** in v4.0 scorecard) with **+4.61%** makespan overhead (`sched`, `top`, `sched_bench`, `shm`) |
-| **Warp-Coalesced Slab Allocator (`GNO-MM`)** | `experiments/v38/` | 2-level 64-bit bitmap slab arena (`4,096 × 256 B`), 32-lane warp-coalesced CAS reaching **345.98–424.2 M alloc+free pairs/s** (**29.25×–48.2×** vs mutex free-list, **32.0×** fewer atomics) + O(1) capability UAF/Double-Free rejection (`free`, `mem`, `mm_bench`, `mm_test`) |
-| **Zero-Copy Networking Dataplane (`GNO-NET`)** | `experiments/v39/` | 64B-aligned Flat-SoA GPUDirect RDMA packet ring (zero `sk_buff`), branchless 4-rule ACL + DDoS SYN-flood filter + RSS flow-hash hitting **1,052.6–1,404.8 Mpps** (**8.33×** P50 vs branching AoS, **1.78×** 2-core scaling) (`ifconfig`, `netstat`, `ping`, `net_bench`) |
-| **Unified Platform & Physical GPU Kit (`v4.0`)** | `experiments/v40/` | Single-command 5-pillar `sysbench`, `sysinfo`, `cuda_audit`, turnkey `gno_v40_gpu_bench.cu` + `Makefile`, CI template, and `CONTRIBUTING.md` |
-| **In-Kernel Self-Hosting Shell Ring (`GNO-SELF` `v4.1`)** | `experiments/v41/` | Zero-host-wrapper flat `GnoCmdRing` + O(1) FNV-1a opcode parser executing **28.15 M OS syscalls/s** (**35.5 ns/cmd**, **11.70×** vs host Python shell) (`sh_native`, `selfhost_bench`) + SM70+ `gno_v41_selfhost_megakernel.cu` |
-| **Shootdown-Free Virtual Memory & Warp-TLB (`GNO-VM` `v4.2`)** | `experiments/v42/` | 2-level flat GPU page table + 64-entry epoch-tagged Warp-TLB sustaining **1,116.6 M translations/s** (`95.52%` TLB hit rate) with **0-IPI** O(1) epoch invalidation on `mprotect`/`munmap` (`vmstat`, `vm_test`, `vm_bench`) + SM70+ `__shared__` `gno_v42_vm_megakernel.cu` |
+## Active Parallel Research Tracks (Open PRs)
 
-## Honest Hardware Boundary & Open Contributor Optimization Targets
+In addition to `main`, several parallel research tracks are actively developed in stacked PRs:
 
-All verified timings above were measured on an `Intel(R) Xeon(R) 6985P-C` (AVX-512, 2 online cores, `gcc 12.2.0 -O3 -march=native -pthread`, `physical_gpu_ready = false`). Physical NVIDIA GPU metrics are explicitly **UNCERTAIN** and open for community optimization via `make -C experiments/v40 gpu-bench`.
+- **SCC Block-Triangular / Cached Dynamic-CFG IR Compiler**: [PR #156](https://github.com/Unjuno/gpu-native-os/pull/156) (`v8.7 GNO-SCC-CACHED-CFG-IR`, stacked on [PR #153](https://github.com/Unjuno/gpu-native-os/pull/153) `v8.6 GNO-SCC-HYBRID4-IR` and [PR #119](https://github.com/Unjuno/gpu-native-os/pull/119) `v8.0`)
+- **Continuous-Phase & Regime Hybrid Compiler**: [PR #157](https://github.com/Unjuno/gpu-native-os/pull/157) (`v8.9 GNO-CONTINUOUS-PHASE-OS`, stacked on [PR #151](https://github.com/Unjuno/gpu-native-os/pull/151) `v8.8 GNO-REGIME-HYBRID-COMPILER`)
+- **L1i-Resident Transactional KV & Hoisted Recovery**: [PR #155](https://github.com/Unjuno/gpu-native-os/pull/155) (`v7.6 GNO-KV16-S18`) and [PR #158](https://github.com/Unjuno/gpu-native-os/pull/158) (`v7.5 GNO-HDPR16`)
+
+## Repository Layout
+
+```text
+gpu-native-os/
+├── README.md                  # Project overview, quickstart, and architecture index
+├── CONTRIBUTING.md            # H/T/D/C/U scientific protocol & PR contribution rules
+├── docs/
+│   ├── architecture.md        # Multi-layer GPU-Native OS architecture & contracts
+│   ├── experiments.md         # Complete catalog of all 80 merged experiments & H/T/D/C/U rules
+│   └── roadmap.md             # Completed milestones (v0.1–v8.6) & next research priorities
+├── experiments/               # Self-contained versioned experiments (v01–v86) with C, CUDA, Python & CSV data
+├── tests/                     # Differential oracle & regression unit test suites (79 test modules)
+├── scripts/                   # Historical prototype runner utilities
+└── requirements.txt           # Minimal Python dependencies
+```
+
+## Honest Hardware Boundary (`physical_gpu_ready = false`)
+
+All benchmark timings currently checked into `main` were measured on CPU-emulated host testbeds (`Intel(R) Xeon(R) 6985P-C` with AVX-512/AVX2, `gcc -O3`, `physical_gpu_ready = false`). Every `*.cu` megakernel file across `v30`–`v86` is a structural CUDA prototype/specification that has **not** yet been compiled with `nvcc` or timed on physical GPU hardware in this environment. Physical NVIDIA GPU validation and kernel autotuning are explicitly **UNCERTAIN** and represent the highest-priority community contribution target. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/experiments.md`](docs/experiments.md) for the H/T/D/C/U protocol.

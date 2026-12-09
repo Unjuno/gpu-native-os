@@ -1,6 +1,11 @@
 runs/
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .venv/
 *.so
+*.o
+*.a
+*.out
+*.dylib
 experiments/v02/generated.c
