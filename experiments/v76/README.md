@@ -6,11 +6,13 @@ Stacked on `v7.5` ([PR #148](https://github.com/Unjuno/gpu-native-os/pull/148), 
 
 All runtime timings below were measured on an **x86_64 CPU-emulated** host (`Intel(R) Xeon(R) 6985P-C`, 2 online cores, 64 KiB L1i, 48 KiB L1d, AVX-512F/DQ/BW/VL, unfixed clock, `gcc 12.2.0 -O3 -march=native -std=c11 -pthread -Wall -Wextra -Werror`) with **no physical GPU** (`NO_PHYSICAL_GPU`). The CUDA megakernel (`gno_v76_l1icompact_recsparse_megakernel.cu`) passes strict C++17 host syntax verification (`-Wall -Wextra -Werror` with minimal CUDA stub headers) and explicitly keeps `kPhysicalGpuReady = false` until compiled and profiled on physical GPU hardware with Nsight Compute. CPU-emulated timings must not be conflated with physical GPU performance.
 
+> **Benchmark Attribution Note (Single-Pool Holdout)**: In `experiment.py`, the `v75_ref_icp1_rssp0` and `v74_ref_icp0_rssp0` reference rows run inside the compiled `v7.6` binary (where H1's `noinline` cold Phase-0/1 extraction is structural at compile time; `exec_compact_l1i` is a metadata/ABI flag rather than a runtime branch). Accordingly, the single-pool timing deltas between `v76_icp1_rssp1` and `v75_ref_icp1_rssp0` isolate **H2 (`rec_sparse_skip_pass0`)** and runtime policy settings within the v7.6 binary, whereas **H1** is verified here by static binary symbol-size / L1i-footprint measurement (`nm`) and requires a separate cross-binary A/B against `libgno_v75.so` to isolate H1's standalone execution-latency effect.
+
 ## Hypotheses & Outcomes (H / T / D / C / U)
 
 ### H1 — Out-of-Line Cold Legacy Execution Fallbacks (`exec_compact_l1i=1`)
-- **H (Hypothesis)**: In `v7.5`, `exec_ipc_w16` shrank by `-92.0%` (`53,917 B -> 4,329 B`), leaving `exec_p0_w16_lin` (`33,720 B`) and `exec_p1_w16_ll` (`43,689 B`) as the dominant L1i footprint (`106.8 KiB` combined hot set vs. 64 KiB L1i). Extracting the cold legacy batch loops in Phase 0 and Phase 1 into `static __attribute__((noinline))` helpers (`exec_p0_legacy_batch_v76`, `exec_p1_legacy_batch_v76`) should shrink hot execution symbols by >50%, bringing the hot working set into 64 KiB L1i and improving execution latency without changing numerical semantics.
-- **T (Test)**: Compare symbol sizes via `nm --print-size --size-sort --radix=d` and run 14-sample single-pool interleaved holdout benchmarks (`N = 184,320`, `E = 8`) across `massive_sparse_ipc_8ckpt`, `mixed_skew_ipc_8ckpt`, and `hot_overwrite_ipc_8ckpt`.
+- **H (Hypothesis)**: In `v7.5`, `exec_ipc_w16` shrank by `-92.0%` (`53,917 B -> 4,329 B`), leaving `exec_p0_w16_lin` (`33,720 B`) and `exec_p1_w16_ll` (`43,689 B`) as the dominant L1i footprint (`106.8 KiB` combined hot set vs. 64 KiB L1i). Extracting the cold legacy batch loops in Phase 0 and Phase 1 into `static __attribute__((noinline))` helpers (`exec_p0_legacy_batch_v76`, `exec_p1_legacy_batch_v76`) should shrink hot execution symbols by >50%, bringing the hot working set into 64 KiB L1i without changing numerical semantics.
+- **T (Test)**: Compare compiled symbol sizes via `nm --print-size --size-sort --radix=d` against `v7.5`, verify bit-exact equivalence (`0/462` cross-kernel, `0/12` pure-Python oracle) and ASan+UBSan+LSan cleanliness.
 - **D (Data)**:
   - `exec_p0_w16_lin`: `33,720 B -> 16,086 B` (`-52.3%`)
   - `exec_p0_w16_quad`: `34,663 B -> 16,645 B` (`-52.0%`)
@@ -20,17 +22,16 @@ All runtime timings below were measured on an **x86_64 CPU-emulated** host (`Int
   - `exec_p0_w8_lin`: `25,153 B -> 8,606 B` (`-65.8%`)
   - `exec_p1_w8_ll`: `33,717 B -> 9,040 B` (`-73.2%`)
   - Total hot working set (`exec_p0_w16_lin` + `exec_p1_w16_ll` + `exec_ipc_w16` + `rec_w16_ll`): `150.9 KiB` (v7.4) -> `106.8 KiB` (v7.5) -> **`64.3 KiB`** (v7.6, `1.00x` 64 KiB L1i).
-  - End-to-end P50 improved across all 3 holdout regimes vs. `v75_ref_icp1_rssp0`: `-2.9%` (`massive_sparse`), `-10.3%` (`mixed_skew`), `-17.8%` (`hot_overwrite`).
-- **C (Conclusion)**: **Adopted as default (`exec_compact_l1i=1`)**.
-- **U (Uncertainty)**: Measured on x86_64 64 KiB L1i; GPU instruction-cache pressure and register spill behavior must be re-verified on physical GPU hardware via `nvcc --ptxas-options=-v` and Nsight Compute.
+- **C (Conclusion)**: **Adopted as structural default (`exec_compact_l1i=1`)** for verified >50% hot-symbol L1i footprint reduction with zero semantic regressions.
+- **U (Uncertainty)**: Because the single-pool holdout harness benchmarks all rows in the compiled v7.6 binary, H1's standalone runtime latency impact vs. the unrefactored `v7.5` binary is not isolated in `measurements-v76.csv` and requires a dedicated cross-binary A/B harness (`libgno_v75.so` vs. `libgno_v76.so`). GPU I-cache and register spill effects also require physical GPU profiling via `nvcc --ptxas-options=-v` and Nsight Compute.
 
 ### H2 — Recovery Pass-0 Skip with 1.25x Sparse Arena Headroom (`rec_sparse_skip_pass0=1`)
 - **H (Hypothesis)**: During sparse checkpoint recovery (`v76_recover.inc`), skipping Pass 0 and avoiding 4 KiB `pa71_copy_parent_page` promotions (`can_promote = 0`) while sizing the recovery sparse arena with `1.25x` headroom (`(ch->total_recs * 5u) / 4u`) should cut recovery latency on skewed workloads with high promotion counts while preserving bit-exact recovery.
-- **T (Test)**: Differential cross-kernel and pure-Python oracle verification plus 14-sample holdout recovery timing across all 3 regimes.
+- **T (Test)**: Differential cross-kernel and pure-Python oracle verification plus 14-sample single-pool interleaved holdout timing (`v76_icp1_rssp1` vs. `v75_ref_icp1_rssp0`, isolating `rec_sparse_skip_pass0=1` vs. `0`) across all 3 regimes.
 - **D (Data)**:
-  - `mixed_skew_ipc_8ckpt` (`pages_promoted_exec = 154`): recovery P50 dropped from `901.6 us` (`v75_ref_icp1_rssp0`) to **`743.8 us`** (`v76_icp1_rssp1`, **`-17.5%`**), and down to `729.7 us` (`-19.1%`) under `search_mm_nig_ts_struct_v16`. Overflow count increased from `87` to `152` as expected because dense promotion is deferred during recovery, while total P50 still improved by `-10.3%`.
-  - `massive_sparse_ipc_8ckpt` (`pages_promoted_exec = 0`): recovery P50 `831.9 us -> 827.4 us` (`-0.5%`, `ovf=176` unchanged).
-  - `hot_overwrite_ipc_8ckpt` (`pages_promoted_exec = 175`, `ovf = 0`): recovery P50 `237.5 us -> 250.9 us` (`+5.6%`, minor regression in the hot-overwrite corner case, offset by `-11.1%` in `exec_us`).
+  - `mixed_skew_ipc_8ckpt` (`pages_promoted_exec = 154`): recovery P50 dropped from `901.6 us` (`v75_ref_icp1_rssp0`) to **`743.8 us`** (`v76_icp1_rssp1`, **`-17.5%`**), and down to `729.7 us` (`-19.1%`) under `search_mm_nig_ts_struct_v16`. Overflow count increased from `87` to `152` as expected because dense promotion is deferred during recovery, while end-to-end P50 improved from `7,179.89 us` to `6,438.24 us` (`-10.3%`).
+  - `massive_sparse_ipc_8ckpt` (`pages_promoted_exec = 0`): recovery P50 `831.9 us -> 827.4 us` (`-0.5%`, `ovf=176` unchanged); end-to-end P50 `5,150.98 us -> 5,003.10 us` (`-2.9%`).
+  - `hot_overwrite_ipc_8ckpt` (`pages_promoted_exec = 175`, `ovf = 0`): recovery P50 `237.5 us -> 250.9 us` (`+5.6%`, minor regression in the hot-overwrite corner case; end-to-end P50 `4,170.16 us -> 3,427.02 us`, `-17.8%`).
 - **C (Conclusion)**: **Adopted as default (`rec_sparse_skip_pass0=1`)**, with trade-off documented: strong recovery win on mixed-skew workloads, slight recovery overhead (`+13.4 us`) on pure hot-overwrite workloads.
 - **U (Uncertainty)**: On workloads with extreme post-recovery dense rewrites, deferred dense promotion could shift cost back to subsequent execution steps; needs longer multi-epoch post-recovery traces.
 
@@ -46,7 +47,7 @@ All runtime timings below were measured on an **x86_64 CPU-emulated** host (`Int
 
 ## Holdout Benchmark Summary (x86_64 CPU-Emulated, 14 Interleaved Samples, `N = 184,320`, `E = 8`)
 
-All times in microseconds (`us`), lower is better. Full data in `measurements-v76.csv` (462 rows).
+All times in microseconds (`us`), lower is better. Full data in `measurements-v76.csv` (462 rows). All non-POSIX rows run inside the compiled `v7.6` binary (comparing `rec_sparse_skip_pass0` and policy configurations).
 
 ### `massive_sparse_ipc_8ckpt` (OOD, `pages_promoted_exec = 0`)
 
