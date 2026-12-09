@@ -1,0 +1,4 @@
+stream,phases,naive_us,v87_static_us,v88_hotswap_us,v89_hotswap_us,v89_p95_us,oracle_us,v89_vs_v87,v89_vs_naive,v89_regret_pct,layout_swaps,hotswap_us,v89_ckpt_bytes,oracle_match
+stream_3phase_regime_shift,3,5898.42,809.40,542.47,536.92,546.40,546.96,1.51,10.99,-1.84,0,0.00,58368,1
+stream_4phase_pmpt_mixed,4,9648.93,1216.23,769.75,780.44,791.82,760.68,1.56,12.36,2.60,0,0.00,80896,1
+stream_neg_micro_phase_churn,6,1201.59,571.59,572.05,549.22,576.75,490.18,1.04,2.19,12.04,0,0.00,12288,1
