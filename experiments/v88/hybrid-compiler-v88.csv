@@ -1,0 +1,7 @@
+workload,regime,fill_sat,exp_fill_ratio,reuse_index,naive_us,v87_static_cfg,v87_static_us,v87_regret_pct,v88_hybrid_cfg,v88_hybrid_us,v88_regret_pct,oracle_cfg,oracle_us,speedup_v88_vs_v87,speedup_v88_vs_naive
+holdout_r0_permuted_pmpt_bdiag,R0_compose_friendly,1,0.100,768,10652.47,d1_t64_c1_u0,577.70,191.42,d8_t32_c1_u1,219.19,10.57,d8_t64_c1_u1,198.24,2.64,48.60
+holdout_r0_swiss_cheese_bdiag,R0_compose_friendly,1,0.100,784,8292.56,d1_t64_c1_u0,555.41,207.07,d8_t32_c1_u1,188.90,4.44,d8_t64_c1_u1,180.87,2.94,43.90
+holdout_r1_neg_cold_fillin_trap,R1_fillin_or_cold,0,0.929,114,141.42,d1_t64_c1_u0,65.72,6.92,d1_t64_c1_u1,61.46,0.00,d1_t64_c1_u1,61.46,1.07,2.30
+holdout_r1_er_high_reuse_trap,R1_fillin_or_cold,0,0.986,640,1449.19,d1_t64_c1_u0,391.47,5.77,d1_t64_c1_u1,370.12,0.00,d1_t64_c1_u1,370.12,1.06,3.92
+holdout_r2_abort_storm_band,R0_compose_friendly,0,0.193,1024,7230.44,d1_t64_c1_u0,450.62,25.37,d8_t32_c1_u1,374.90,4.30,d8_t64_c1_u1,359.43,1.20,19.29
+holdout_neg_borderline_band_bw4,R2_mid_band_hybrid,0,0.353,345,717.95,d1_t64_c1_u0,271.00,15.25,d4_t64_c1_u1,248.38,5.62,d2_t64_c1_u1,235.15,1.09,2.89
