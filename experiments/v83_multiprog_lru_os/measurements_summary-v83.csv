@@ -1,0 +1,17 @@
+schedule,split,working_set,dispatches,mode,median_total_us,median_plan_us,median_exec_us,speedup_vs_m0,speedup_vs_m1,cache_hits,cache_misses,cache_hit_rate,cache_evictions,version_invalidations,rows_written,faults,rollbacks,state_hash_hex,oracle_match
+train_4prog_round_robin,train,4,16,M0_ref_dense,534.965,0.0,534.387,1.0,0.193,0,0,0.0,0,0,8192,0,0,4c49a4f760adaad6,True
+train_4prog_round_robin,train,4,16,M1_v82_single_slot,103.001,97.117,4.992,5.194,1.0,0,16,0.0,15,0,64,0,0,4c49a4f760adaad6,True
+train_4prog_round_robin,train,4,16,M2_v83_direct_mapped_8,36.276,30.078,4.49,14.747,2.839,12,4,0.75,0,0,64,0,0,4c49a4f760adaad6,True
+train_4prog_round_robin,train,4,16,M3_v83_lru_8,31.519,26.235,4.483,16.973,3.268,12,4,0.75,0,0,64,0,0,4c49a4f760adaad6,True
+train_alias_conflict_4prog,train,4,16,M0_ref_dense,559.442,0.0,558.693,1.0,0.217,0,0,0.0,0,0,8224,1,1,7218fc5e7e410fcc,True
+train_alias_conflict_4prog,train,4,16,M1_v82_single_slot,121.331,112.565,7.364,4.611,1.0,0,16,0.0,15,0,84,1,1,7218fc5e7e410fcc,True
+train_alias_conflict_4prog,train,4,16,M2_v83_direct_mapped_8,160.775,142.56,11.592,3.48,0.755,0,16,0.0,15,0,84,1,1,7218fc5e7e410fcc,True
+train_alias_conflict_4prog,train,4,16,M3_v83_lru_8,53.326,43.582,8.447,10.491,2.275,11,5,0.6875,0,1,84,1,1,7218fc5e7e410fcc,True
+holdout_8prog_mixed_faults,holdout,8,24,M0_ref_dense,1116.264,0.0,1115.29,1.0,0.27,0,0,0.0,0,0,14720,4,4,ad696b99c37c5b13,True
+holdout_8prog_mixed_faults,holdout,8,24,M1_v82_single_slot,301.84,211.664,84.805,3.698,1.0,0,24,0.0,23,0,552,4,4,ad696b99c37c5b13,True
+holdout_8prog_mixed_faults,holdout,8,24,M2_v83_direct_mapped_8,211.005,123.701,86.115,5.29,1.43,8,16,0.3333,11,0,552,4,4,ad696b99c37c5b13,True
+holdout_8prog_mixed_faults,holdout,8,24,M3_v83_lru_8,158.468,73.196,83.159,7.044,1.905,16,8,0.6667,0,0,552,4,4,ad696b99c37c5b13,True
+holdout_12prog_capacity_overflow,holdout,12,24,M0_ref_dense,842.256,0.0,841.205,1.0,0.187,0,0,0.0,0,0,12288,0,0,9e4e209792248c10,True
+holdout_12prog_capacity_overflow,holdout,12,24,M1_v82_single_slot,157.432,148.697,7.335,5.35,1.0,0,24,0.0,23,0,96,0,0,9e4e209792248c10,True
+holdout_12prog_capacity_overflow,holdout,12,24,M2_v83_direct_mapped_8,133.37,124.935,7.083,6.315,1.18,4,20,0.1667,12,0,96,0,0,9e4e209792248c10,True
+holdout_12prog_capacity_overflow,holdout,12,24,M3_v83_lru_8,157.367,148.692,7.214,5.352,1.0,0,24,0.0,16,0,96,0,0,9e4e209792248c10,True
