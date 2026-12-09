@@ -1,0 +1,9 @@
+method,eval_budget,indep_init_window,indep_shrink_permille,headroom_permille,serial_fallback_thresh,enable_blind_fastpath,train_geomean_us,test_geomean_us,train_vs_scalar,test_vs_scalar
+scalar_serial,0,512,400,1500,12,1,673.25,580.21,1.0,1.0
+occ_fixed_full,0,512,400,1500,12,1,2739.1,2979.09,0.246,0.195
+occ_prefix_v85,0,512,400,1500,12,1,372.35,359.59,1.808,1.614
+v86_no_blind_fp,0,512,400,1500,12,0,356.8,364.5,1.887,1.592
+v86_auto_default,0,512,400,1500,12,1,333.46,328.47,2.019,1.766
+random_search_b16,16,512,700,1500,0,1,273.97,499.41,2.457,1.162
+coord_ascent_b16,14,128,700,1500,0,1,236.27,497.57,2.85,1.166
+evo_search_b16,16,128,400,1200,0,1,251.49,502.76,2.677,1.154
