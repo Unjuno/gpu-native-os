@@ -1,0 +1,7 @@
+workload,wcc_blocks,scc_blocks,reach_blocks,direct_us,v83_wcc_us,scc_tri_us,auto_us,auto_fused,auto_skipped,auto_vs_direct,auto_vs_v83,xor_64
+mixed_fanout_L1024,1,8,15,167.98,171.39,169.17,171.76,0,4,0.98x,1.00x,a937c7a9869918ec
+mixed_fanout_L4096,1,8,15,638.62,666.38,529.38,508.83,4,0,1.26x,1.31x,31d0aae06daf317d
+mixed_pipes_L4096,4,8,12,641.01,520.72,467.32,443.73,4,0,1.44x,1.17x,377e9d5e47950b85
+mixed_chain_L4096,1,8,36,637.93,673.86,698.40,684.15,0,4,0.93x,0.98x,276e2e5e99c266c6
+mixed_wcc8x8_L4096,8,8,8,629.57,321.87,329.94,326.44,4,0,1.93x,0.99x,45bc9b0ba00ce064
+mixed_mono_L4096,1,1,1,622.97,812.11,809.43,646.31,0,2,0.96x,1.26x,dbe98beb7026ed41
