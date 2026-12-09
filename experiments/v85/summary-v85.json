@@ -1,0 +1,302 @@
+{
+  "experiment_id": "GNO-V85-NATIVE-COALESCER-SLAB-OS",
+  "timestamp_utc": "2026-12-09T19:57:13Z",
+  "hardware_honesty": {
+    "execution_domain": "cpu_emulated_x86_64",
+    "physical_gpu_ready": false,
+    "nvcc_available": false,
+    "cpu_model": "x86_64",
+    "os": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0"
+  },
+  "verification": {
+    "total_oracle_checks": 112,
+    "total_oracle_mismatches": 0,
+    "tx_holdout_checks": 80,
+    "tx_holdout_mismatches": 0,
+    "asan_ubsan_pass": true
+  },
+  "part_a1_native_vs_python_jit": {
+    "churn_24ep": {
+      "v84_python_compile_us": 19770.79,
+      "nocoal_rehash0": {
+        "native_compile_p50_us": 0.0,
+        "native_compile_p99_us": 0.0,
+        "exec_p50_us": 3381.4,
+        "exec_p99_us": 3459.47,
+        "e2e_1shot_p50_us": 3381.4,
+        "op_reduction_pct": 0.0,
+        "snapshots_elided": 0,
+        "avg_probes": 21.0178,
+        "max_probe_steps": 128,
+        "scrub_count": 0,
+        "grow_count": 0,
+        "oracle_exact": true
+      },
+      "nocoal_rehash80": {
+        "native_compile_p50_us": 0.0,
+        "native_compile_p99_us": 0.0,
+        "exec_p50_us": 846.2,
+        "exec_p99_us": 892.02,
+        "e2e_1shot_p50_us": 846.2,
+        "op_reduction_pct": 0.0,
+        "snapshots_elided": 0,
+        "avg_probes": 1.005,
+        "max_probe_steps": 11,
+        "scrub_count": 0,
+        "grow_count": 2,
+        "oracle_exact": true
+      },
+      "native_coal_rehash80": {
+        "native_compile_p50_us": 884.78,
+        "native_compile_p99_us": 931.43,
+        "exec_p50_us": 221.96,
+        "exec_p99_us": 245.71,
+        "e2e_1shot_p50_us": 1106.74,
+        "op_reduction_pct": 56.85,
+        "snapshots_elided": 25,
+        "avg_probes": 1.0015,
+        "max_probe_steps": 4,
+        "scrub_count": 0,
+        "grow_count": 2,
+        "oracle_exact": true
+      },
+      "compile_speedup_vs_python": 22.35,
+      "e2e_1shot_speedup_vs_rehash0": 3.06,
+      "e2e_1shot_speedup_vs_nocoal_rehash80": 0.76
+    },
+    "zipf_hot_65k": {
+      "v84_python_compile_us": 20724.21,
+      "nocoal_rehash0": {
+        "native_compile_p50_us": 0.0,
+        "native_compile_p99_us": 0.0,
+        "exec_p50_us": 923.11,
+        "exec_p99_us": 1234.0,
+        "e2e_1shot_p50_us": 923.11,
+        "op_reduction_pct": 0.0,
+        "snapshots_elided": 0,
+        "avg_probes": 1.0,
+        "max_probe_steps": 1,
+        "scrub_count": 0,
+        "grow_count": 0,
+        "oracle_exact": true
+      },
+      "nocoal_rehash80": {
+        "native_compile_p50_us": 0.0,
+        "native_compile_p99_us": 0.0,
+        "exec_p50_us": 993.85,
+        "exec_p99_us": 1004.03,
+        "e2e_1shot_p50_us": 993.85,
+        "op_reduction_pct": 0.0,
+        "snapshots_elided": 0,
+        "avg_probes": 1.0,
+        "max_probe_steps": 1,
+        "scrub_count": 0,
+        "grow_count": 0,
+        "oracle_exact": true
+      },
+      "native_coal_rehash80": {
+        "native_compile_p50_us": 884.19,
+        "native_compile_p99_us": 908.61,
+        "exec_p50_us": 73.78,
+        "exec_p99_us": 86.69,
+        "e2e_1shot_p50_us": 957.97,
+        "op_reduction_pct": 88.92,
+        "snapshots_elided": 0,
+        "avg_probes": 1.0,
+        "max_probe_steps": 1,
+        "scrub_count": 0,
+        "grow_count": 0,
+        "oracle_exact": true
+      },
+      "compile_speedup_vs_python": 23.44,
+      "e2e_1shot_speedup_vs_rehash0": 0.96,
+      "e2e_1shot_speedup_vs_nocoal_rehash80": 1.04
+    },
+    "cold_unique_32k": {
+      "v84_python_compile_us": 13391.85,
+      "nocoal_rehash0": {
+        "native_compile_p50_us": 0.0,
+        "native_compile_p99_us": 0.0,
+        "exec_p50_us": 507.3,
+        "exec_p99_us": 576.69,
+        "e2e_1shot_p50_us": 507.3,
+        "op_reduction_pct": 0.0,
+        "snapshots_elided": 0,
+        "avg_probes": 1.0,
+        "max_probe_steps": 1,
+        "scrub_count": 0,
+        "grow_count": 0,
+        "oracle_exact": true
+      },
+      "nocoal_rehash80": {
+        "native_compile_p50_us": 0.0,
+        "native_compile_p99_us": 0.0,
+        "exec_p50_us": 543.09,
+        "exec_p99_us": 570.22,
+        "e2e_1shot_p50_us": 543.09,
+        "op_reduction_pct": 0.0,
+        "snapshots_elided": 0,
+        "avg_probes": 1.0,
+        "max_probe_steps": 1,
+        "scrub_count": 0,
+        "grow_count": 0,
+        "oracle_exact": true
+      },
+      "native_coal_rehash80": {
+        "native_compile_p50_us": 764.91,
+        "native_compile_p99_us": 815.64,
+        "exec_p50_us": 548.55,
+        "exec_p99_us": 578.92,
+        "e2e_1shot_p50_us": 1313.47,
+        "op_reduction_pct": 0.0,
+        "snapshots_elided": 0,
+        "avg_probes": 1.0,
+        "max_probe_steps": 1,
+        "scrub_count": 0,
+        "grow_count": 0,
+        "oracle_exact": true
+      },
+      "compile_speedup_vs_python": 17.51,
+      "e2e_1shot_speedup_vs_rehash0": 0.39,
+      "e2e_1shot_speedup_vs_nocoal_rehash80": 0.41
+    }
+  },
+  "part_a2_slab_arena_growth": {
+    "static_cap_2048_rehash0": {
+      "exec_p50_us": 2631.2,
+      "exec_p99_us": 2695.06,
+      "dropped_inserts": 15888,
+      "grow_count": 0,
+      "heap_allocs_during_exec": 0,
+      "oracle_exact": false
+    },
+    "v84_calloc_grow_rehash80": {
+      "exec_p50_us": 617.44,
+      "exec_p99_us": 645.99,
+      "dropped_inserts": 0,
+      "grow_count": 8,
+      "heap_allocs_during_exec": 32,
+      "cuda_device_growth_supported": false,
+      "oracle_exact": true
+    },
+    "v85_slab_arena_rehash80": {
+      "exec_p50_us": 474.38,
+      "exec_p99_us": 488.68,
+      "dropped_inserts": 0,
+      "grow_count": 8,
+      "heap_allocs_during_exec": 0,
+      "cuda_device_growth_supported": true,
+      "final_kv_kib": 544.03,
+      "arena_reserved_kib": 2176.06,
+      "speedup_vs_v84_calloc": 1.3,
+      "oracle_exact": true
+    }
+  },
+  "part_c_e2e_meta_search": {
+    "train_oracle_e2e_us": 8652.42,
+    "ood_oracle_e2e_us": 13480.81,
+    "static_ood_baselines_e2e_us": {
+      "nocoal_rehash0": 60603.54,
+      "nocoal_rehash80": 37248.17,
+      "native_coal_rehash80": 15371.07
+    },
+    "ood_per_regime_e2e_p50_us": {
+      "ood_churn_x1": {
+        "nocoal_rehash0": 2183.75,
+        "nocoal_rehash80": 690.48,
+        "native_coal_rehash80": 889.89
+      },
+      "ood_churn_x16": {
+        "nocoal_rehash0": 34940.06,
+        "nocoal_rehash80": 11047.62,
+        "native_coal_rehash80": 3760.29
+      },
+      "ood_zipf_x1": {
+        "nocoal_rehash0": 986.16,
+        "nocoal_rehash80": 1060.54,
+        "native_coal_rehash80": 722.88
+      },
+      "ood_zipf_x16": {
+        "nocoal_rehash0": 15778.56,
+        "nocoal_rehash80": 16968.7,
+        "native_coal_rehash80": 1592.16
+      },
+      "ood_cold_x1": {
+        "nocoal_rehash0": 395.0,
+        "nocoal_rehash80": 440.05,
+        "native_coal_rehash80": 1003.82
+      },
+      "ood_cold_x16": {
+        "nocoal_rehash0": 6320.0,
+        "nocoal_rehash80": 7040.78,
+        "native_coal_rehash80": 7402.03
+      }
+    },
+    "algorithms": {
+      "random_search": {
+        "ood_mean_e2e_p50_us": 13520.7,
+        "ood_mean_e2e_p99_us": 14622.32,
+        "ood_regret_pct": 0.3,
+        "speedup_vs_static_rehash0": 4.48,
+        "best_policy_ood_choices": {
+          "ood_churn_x1": "nocoal_rehash80",
+          "ood_churn_x16": "native_coal_rehash80",
+          "ood_zipf_x1": "native_coal_rehash80",
+          "ood_zipf_x16": "native_coal_rehash80",
+          "ood_cold_x1": "nocoal_rehash0",
+          "ood_cold_x16": "nocoal_rehash0"
+        }
+      },
+      "evolutionary_es": {
+        "ood_mean_e2e_p50_us": 13560.58,
+        "ood_mean_e2e_p99_us": 14664.97,
+        "ood_regret_pct": 0.59,
+        "speedup_vs_static_rehash0": 4.47,
+        "best_policy_ood_choices": {
+          "ood_churn_x1": "nocoal_rehash80",
+          "ood_churn_x16": "native_coal_rehash80",
+          "ood_zipf_x1": "native_coal_rehash80",
+          "ood_zipf_x16": "native_coal_rehash80",
+          "ood_cold_x1": "nocoal_rehash0",
+          "ood_cold_x16": "nocoal_rehash0"
+        }
+      },
+      "bayesian_gp_ei": {
+        "ood_mean_e2e_p50_us": 13520.7,
+        "ood_mean_e2e_p99_us": 14622.32,
+        "ood_regret_pct": 0.3,
+        "speedup_vs_static_rehash0": 4.48,
+        "best_policy_ood_choices": {
+          "ood_churn_x1": "nocoal_rehash80",
+          "ood_churn_x16": "native_coal_rehash80",
+          "ood_zipf_x1": "native_coal_rehash80",
+          "ood_zipf_x16": "native_coal_rehash80",
+          "ood_cold_x1": "nocoal_rehash0",
+          "ood_cold_x16": "nocoal_rehash0"
+        }
+      },
+      "ucb1_bandit": {
+        "ood_mean_e2e_p50_us": 13480.81,
+        "ood_mean_e2e_p99_us": 14579.67,
+        "ood_regret_pct": 0.0,
+        "speedup_vs_static_rehash0": 4.5,
+        "best_policy_ood_choices": {
+          "ood_churn_x1": "nocoal_rehash80",
+          "ood_churn_x16": "native_coal_rehash80",
+          "ood_zipf_x1": "native_coal_rehash80",
+          "ood_zipf_x16": "native_coal_rehash80",
+          "ood_cold_x1": "nocoal_rehash0",
+          "ood_cold_x16": "nocoal_rehash0"
+        }
+      }
+    }
+  },
+  "artifacts_sha256": {
+    "gno_v85_native_slab_os.cuh": "f24f31c158b1250abfefc7f151f3b00c0887d351afaccab4496698b7d0f33c29",
+    "gno_v85_bridge.cpp": "de506800d9569b9c44764a3e12d5d50f3de9c009f055c8ec6e1857f6531b5e7a",
+    "runtime.py": "ec2900aaa9a7284670c3bd3312018a8b60d88cc37115f641e1b3b57bcae3ae94",
+    "experiment.py": "e6ed6300e7580ed7b061c20adb16a150b5b9a6eca71c901aee0602504cf3141b",
+    "Makefile": "aff3cb990b242ab34c0b6bc9861f31c5098ea3bee088ce9221e33645faf35acb"
+  }
+}
