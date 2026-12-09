@@ -1,0 +1,10 @@
+candidate,density_thresh_permille,compact_thresh_permille,bucket_max_unique,min_mean_t_for_dyadic,delta_rollback,train_geomean_us,test_geomean_us,train_vs_scalar,test_vs_scalar
+scalar_baseline,350,650,8,4,1,2356.95,3407.43,1.0,1.0
+dyadic_masked_only,350,650,8,4,1,643.53,738.29,3.663,4.615
+dyadic_compact_only,350,650,8,4,1,384.14,448.43,6.136,7.599
+v82_auto_default,350,650,8,4,1,395.46,440.81,5.96,7.73
+v82_compact_eager,350,850,8,4,1,382.02,444.45,6.17,7.667
+v82_compact_strict,350,350,8,4,1,456.74,447.05,5.16,7.622
+v82_bucket_off,350,650,0,4,1,381.18,452.38,6.183,7.532
+v82_no_delta,350,650,8,4,0,712.79,605.16,3.307,5.631
+v82_evo_best,450,800,8,6,1,378.66,432.11,6.224,7.886

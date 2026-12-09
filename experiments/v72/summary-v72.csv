@@ -1,0 +1,7 @@
+regime,mode,workers,n_ops,reps,elapsed_med_us,elapsed_iqr_us,exec_med_us,rec_med_us,m_ops_med,retained_bytes,rw_split_vec8_reads
+mixed_skew,posix_pipe_criu,2,184320,7,59343.74,6824.85,27620.4,618.74,3.106,13131776,0
+mixed_skew,v72_asplit,2,184320,7,9064.47,2087.94,6301.38,2004.67,20.334,519084,0
+massive_sparse,posix_pipe_criu,2,184320,7,307697.25,18114.29,146174.07,1110.35,0.599,60248064,0
+massive_sparse,v72_asplit,2,184320,7,8694.65,3880.81,6406.83,2880.52,21.199,784536,48397
+hot_overwrite,posix_pipe_criu,2,184320,7,3857.21,527.39,3106.11,342.64,47.786,471040,0
+hot_overwrite,v72_asplit,2,184320,7,6097.45,1678.39,4875.49,293.08,30.229,88320,0

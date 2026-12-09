@@ -1,0 +1,9 @@
+method,eval_budget,init_window,min_window,headroom_permille,serial_fallback_thresh,enable_prefix_hoist,train_geomean_us,test_geomean_us,train_vs_scalar,test_vs_scalar
+scalar_serial,0,128,16,1500,12,1,864.1,1765.82,1.0,1.0
+occ_fixed_full,0,128,16,1500,12,1,10651.51,8800.04,0.081,0.201
+v85_no_hoist,0,128,16,1500,12,0,739.17,1456.5,1.169,1.212
+v85_no_serial_fb,0,128,16,1500,0,1,1069.66,960.75,0.808,1.838
+v85_auto_default,0,128,16,1500,12,1,479.23,515.02,1.803,3.429
+random_search_b16,16,32,32,1100,8,1,436.5,525.11,1.98,3.363
+coord_ascent_b16,15,128,24,1500,20,1,475.63,531.61,1.817,3.322
+evo_search_b16,16,64,32,1750,12,1,468.84,557.53,1.843,3.167
