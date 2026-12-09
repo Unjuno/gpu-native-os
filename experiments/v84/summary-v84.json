@@ -1,0 +1,221 @@
+{
+  "experiment_id": "GNO-V84-ADAPTIVE-TOMBSTONE-COALESCING-OS",
+  "timestamp_utc": "2026-12-09T03:10:44Z",
+  "hardware_honesty": {
+    "execution_domain": "cpu_emulated_x86_64",
+    "physical_gpu_ready": false,
+    "nvcc_available": false,
+    "cpu_model": "x86_64",
+    "os": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0"
+  },
+  "verification": {
+    "total_oracle_checks": 75,
+    "total_oracle_mismatches": 0,
+    "tx_holdout_checks": 40,
+    "tx_holdout_mismatches": 0,
+    "asan_ubsan_pass": true
+  },
+  "part_a1_tombstone_churn": {
+    "rehash0_nocoal": {
+      "warm_p50_us": 3189.68,
+      "warm_p99_us": 3238.97,
+      "avg_probes": 22.422,
+      "max_probe_steps": 128,
+      "rehash_count": 0,
+      "grow_count": 0,
+      "dropped_inserts": 0,
+      "oracle_exact": true,
+      "op_reduction_pct": 6.61,
+      "coalesce_pass_us": 0.0,
+      "snapshots_elided": 0
+    },
+    "rehash75_nocoal": {
+      "warm_p50_us": 604.64,
+      "warm_p99_us": 637.79,
+      "avg_probes": 1.004,
+      "max_probe_steps": 8,
+      "rehash_count": 2,
+      "grow_count": 2,
+      "dropped_inserts": 0,
+      "oracle_exact": true,
+      "op_reduction_pct": 6.61,
+      "coalesce_pass_us": 0.0,
+      "snapshots_elided": 0
+    },
+    "rehash85_nocoal": {
+      "warm_p50_us": 647.49,
+      "warm_p99_us": 2699.45,
+      "avg_probes": 1.018,
+      "max_probe_steps": 14,
+      "rehash_count": 2,
+      "grow_count": 2,
+      "dropped_inserts": 0,
+      "oracle_exact": true,
+      "op_reduction_pct": 6.61,
+      "coalesce_pass_us": 0.0,
+      "snapshots_elided": 0
+    },
+    "rehash80_coal": {
+      "warm_p50_us": 187.63,
+      "warm_p99_us": 207.63,
+      "avg_probes": 1.002,
+      "max_probe_steps": 4,
+      "rehash_count": 2,
+      "grow_count": 2,
+      "dropped_inserts": 0,
+      "oracle_exact": true,
+      "op_reduction_pct": 56.85,
+      "coalesce_pass_us": 14769.8,
+      "snapshots_elided": 25
+    }
+  },
+  "part_a2_dynamic_growth": {
+    "static_cap_2048_rehash0": {
+      "warm_p50_us": 2929.31,
+      "warm_p99_us": 2976.25,
+      "dropped_inserts": 15888,
+      "rehash_count": 0,
+      "grow_count": 0,
+      "final_kv_kib": 34.03,
+      "oracle_exact": false
+    },
+    "dynamic_grow_rehash80": {
+      "warm_p50_us": 640.68,
+      "warm_p99_us": 672.39,
+      "dropped_inserts": 0,
+      "rehash_count": 8,
+      "grow_count": 8,
+      "final_kv_kib": 544.03,
+      "oracle_exact": true
+    }
+  },
+  "part_a3_algebraic_coalescing": {
+    "zipf_hot_65k": {
+      "coalesce_off": {
+        "warm_p50_us": 10.4,
+        "warm_p99_us": 10.92,
+        "orig_ops": 65536,
+        "exec_ops": 1189,
+        "op_reduction_pct": 98.19,
+        "coalesce_pass_us": 0.0,
+        "snapshots_elided": 0,
+        "oracle_exact": true
+      },
+      "coalesce_on": {
+        "warm_p50_us": 10.04,
+        "warm_p99_us": 11.87,
+        "orig_ops": 65536,
+        "exec_ops": 1189,
+        "op_reduction_pct": 98.19,
+        "coalesce_pass_us": 9085.01,
+        "snapshots_elided": 0,
+        "oracle_exact": true
+      }
+    },
+    "cold_unique_32k": {
+      "coalesce_off": {
+        "warm_p50_us": 318.59,
+        "warm_p99_us": 353.63,
+        "orig_ops": 36864,
+        "exec_ops": 36864,
+        "op_reduction_pct": 0.0,
+        "coalesce_pass_us": 0.0,
+        "snapshots_elided": 0,
+        "oracle_exact": true
+      },
+      "coalesce_on": {
+        "warm_p50_us": 316.73,
+        "warm_p99_us": 373.49,
+        "orig_ops": 36864,
+        "exec_ops": 36864,
+        "op_reduction_pct": 0.0,
+        "coalesce_pass_us": 18778.61,
+        "snapshots_elided": 0,
+        "oracle_exact": true
+      }
+    }
+  },
+  "part_c_adaptive_meta_search": {
+    "train_oracle_us": 292.87,
+    "ood_oracle_us": 411.19,
+    "static_ood_baselines_us": {
+      "nocoal_rehash0": 3470.83,
+      "nocoal_rehash75": 775.01,
+      "nocoal_rehash85": 815.92,
+      "coal_rehash80": 411.19
+    },
+    "ood_per_regime_p50_us": {
+      "ood_churn": {
+        "nocoal_rehash0": 3185.89,
+        "nocoal_rehash75": 527.99,
+        "nocoal_rehash85": 564.45,
+        "coal_rehash80": 170.12
+      },
+      "ood_zipf": {
+        "nocoal_rehash0": 8.73,
+        "nocoal_rehash75": 7.88,
+        "nocoal_rehash85": 8.28,
+        "coal_rehash80": 6.73
+      },
+      "ood_cold": {
+        "nocoal_rehash0": 276.2,
+        "nocoal_rehash75": 239.14,
+        "nocoal_rehash85": 243.19,
+        "coal_rehash80": 234.34
+      }
+    },
+    "algorithms": {
+      "random_search": {
+        "ood_mean_p50_us": 419.56,
+        "ood_mean_p99_us": 476.59,
+        "ood_regret_pct": 2.04,
+        "speedup_vs_static_rehash0": 8.27,
+        "best_policy_ood_choices": {
+          "ood_churn": "coal_rehash80",
+          "ood_zipf": "coal_rehash80",
+          "ood_cold": "coal_rehash80"
+        }
+      },
+      "evolutionary_es": {
+        "ood_mean_p50_us": 419.56,
+        "ood_mean_p99_us": 476.59,
+        "ood_regret_pct": 2.04,
+        "speedup_vs_static_rehash0": 8.27,
+        "best_policy_ood_choices": {
+          "ood_churn": "coal_rehash80",
+          "ood_zipf": "coal_rehash80",
+          "ood_cold": "coal_rehash80"
+        }
+      },
+      "bayesian_gp_ei": {
+        "ood_mean_p50_us": 411.19,
+        "ood_mean_p99_us": 462.64,
+        "ood_regret_pct": 0.0,
+        "speedup_vs_static_rehash0": 8.44,
+        "best_policy_ood_choices": {
+          "ood_churn": "coal_rehash80",
+          "ood_zipf": "coal_rehash80",
+          "ood_cold": "coal_rehash80"
+        }
+      },
+      "ucb1_bandit": {
+        "ood_mean_p50_us": 453.05,
+        "ood_mean_p99_us": 532.37,
+        "ood_regret_pct": 10.18,
+        "speedup_vs_static_rehash0": 7.66,
+        "best_policy_ood_choices": {
+          "ood_churn": "coal_rehash80",
+          "ood_zipf": "coal_rehash80",
+          "ood_cold": "nocoal_rehash0"
+        }
+      }
+    }
+  },
+  "artifacts_sha256": {
+    "gno_v84_adaptive_megakernel.cuh": "ac1328d6bedff1b91fb38f00b0a01f82942d09472f66a8d99e573280dbd6dea0",
+    "adaptive_codegen.py": "4002b593722dea9ca7282800cc5970f4464e8a9a8731d811e3e38691d8596b25",
+    "experiment.py": "78ca1f7679ea726d79a75cb5987acff6d862c0c3e54bb46604bce68601246e42",
+    "Makefile": "89443b1514e57ce4968eb6eb09cf25243ccd73fbaa5c16172eafa7d6ecdd6d51"
+  }
+}
