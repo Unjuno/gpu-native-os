@@ -94,6 +94,7 @@ int gno_v87_run_path_taint(
     memset(block_has_mem, 0, sizeof(block_has_mem));
     memset(block_reaches_mem, 0, sizeof(block_reaches_mem));
     uint8_t  has_any_cycle = 0u;
+    uint32_t total_cas_ops = 0u;
 
     if (mode != GNO_V87_MODE_SCALAR_SERIAL) {
         cblocks = (CompiledBlock *)calloc(n_blocks, sizeof(CompiledBlock));
@@ -107,6 +108,7 @@ int gno_v87_run_path_taint(
             if (cblocks[k].has_load_op)  has_any_load = 1u;
             if (cblocks[k].has_store_op) has_any_store = 1u;
             if (!cblocks[k].has_mem_op)  has_pure_reg_block = 1u;
+            total_cas_ops += cblocks[k].cas_op_count;
         }
         detect_multiblock_affine_cycles(instrs, blocks, n_blocks, cblocks);
         for (uint32_t k = 0u; k < n_blocks; k++) {
@@ -127,7 +129,8 @@ int gno_v87_run_path_taint(
         } else if (!has_any_load && pol.enable_blind_fastpath) {
             sel_mode = GNO_V87_MODE_OCC_PATH_TAINT;
         } else if (has_any_load && !has_any_cycle &&
-                   pol.direct_serial_mem_thresh > 0u && mem_words <= pol.direct_serial_mem_thresh) {
+                   pol.direct_serial_mem_thresh > 0u &&
+                   (mem_words / (1u + total_cas_ops)) <= pol.direct_serial_mem_thresh) {
             sel_mode = GNO_V87_MODE_SCALAR_SERIAL;
             out->used_direct_serial_gate = 1u;
         } else if (!static_taint_refined) {
@@ -262,7 +265,7 @@ int gno_v87_run_path_taint(
         for (uint32_t i = 0u; i < B; i++) ws.active_ids[i] = i;
         uint32_t mem_cap = (mem_words / 2u);
         if (mem_cap < pol.min_window) mem_cap = pol.min_window;
-        uint32_t cur_W = pol.indep_init_window;
+        uint32_t cur_W = use_dynamic_taint ? pol.init_window : pol.indep_init_window;
         if (cur_W > mem_cap) cur_W = mem_cap;
         if (cur_W > B) cur_W = B;
         uint32_t cur_gen = 0u;
