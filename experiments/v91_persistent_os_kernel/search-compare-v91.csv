@@ -1,0 +1,5 @@
+method,budget,cfg,train_geomean_us,train_geomean_vs_m0,test_geomean_us,test_geomean_vs_m0,test_worst_vs_m0
+v90_cold_default,0,M2_default,1948.12,1.013,1852.9,2.008,1.306
+v91_auto_default,0,"(128, 400, 1500, 2500, 4, 16, 2)",1187.9,1.662,1504.39,2.473,2.129
+random_b16,16,"(128, 500, 1800, 1800, 4, 24, 2)",1126.49,1.752,1452.09,2.562,2.085
+evo_geomean_b16,16,"(64, 400, 1300, 2500, 4, 16, 2)",1079.3,1.829,1791.59,2.077,0.883
