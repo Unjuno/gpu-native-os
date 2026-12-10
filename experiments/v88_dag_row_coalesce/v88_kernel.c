@@ -32,6 +32,10 @@ static inline uint32_t popcount4(uint8_t mask) {
     return cnt;
 }
 
+static inline uint32_t popcount32(uint32_t mask) {
+    return (uint32_t)__builtin_popcount(mask);
+}
+
 typedef struct {
     uint8_t  valid;
     uint8_t  dirty_count;
@@ -173,6 +177,51 @@ static void matmul32_mod64(
             if (aik == 0ULL) continue;
             for (int j = 0; j < GNO_V88_NROWS; ++j) {
                 C[i][j] += aik * B[k][j];
+            }
+        }
+    }
+}
+
+/*
+ * Sparse dirty-row-only squaring C = A * B over Z_{2^64} exploiting the proved
+ * (R, W) power-closure invariant: for clean rows k not in W, B[k] == e_k^T,
+ * and for dirty rows r in W, only columns j in R can be non-zero.
+ */
+static void matmul32_dirty_mod64(
+    const uint64_t A[GNO_V88_NROWS][GNO_V88_NROWS],
+    const uint64_t B[GNO_V88_NROWS][GNO_V88_NROWS],
+    uint64_t C[GNO_V88_NROWS][GNO_V88_NROWS],
+    const uint8_t* dirty_rows,
+    uint8_t dirty_count,
+    uint32_t read_row_mask,
+    uint32_t write_row_mask
+) {
+    uint8_t read_cols[GNO_V88_NROWS];
+    uint8_t read_count = 0;
+    for (int c = 0; c < GNO_V88_NROWS; ++c) {
+        if (read_row_mask & (1U << c)) {
+            read_cols[read_count++] = (uint8_t)c;
+        }
+    }
+
+    for (uint8_t di = 0; di < dirty_count; ++di) {
+        uint8_t i = dirty_rows[di];
+        memset(C[i], 0, sizeof(uint64_t) * GNO_V88_NROWS);
+        for (uint8_t ri = 0; ri < read_count; ++ri) {
+            uint8_t k = read_cols[ri];
+            uint64_t aik = A[i][k];
+            if (aik == 0ULL) continue;
+            if (write_row_mask & (1U << k)) {
+                for (uint8_t rj = 0; rj < read_count; ++rj) {
+                    uint8_t j = read_cols[rj];
+                    uint64_t bkj = B[k][j];
+                    if (bkj != 0ULL) {
+                        C[i][j] += aik * bkj;
+                    }
+                }
+            } else {
+                /* Clean row k is identity e_k^T: contributes aik at column k */
+                C[i][k] += aik;
             }
         }
     }
@@ -415,6 +464,103 @@ static void exec_dense_ref_warps(
     }
 }
 
+/*
+ * Direct AVX-512 sparse-skip step executor for dense all-row matrices with
+ * short step counts (bypasses O(32^3) dyadic squaring on L1 miss).
+ */
+static void exec_direct_avx512_warps(
+    GnoV88Engine* eng,
+    uint64_t* state,
+    const uint64_t* mat_flat,
+    uint32_t steps,
+    uint8_t warp_mask,
+    uint8_t fault_flag
+) {
+    uint8_t wm = warp_mask & 0x0FU;
+    if (wm == 0 || steps == 0) return;
+
+    uint64_t t0 = now_ns();
+    if (fault_flag) {
+        save_warps_full_to_buf(state, eng->rollback_buf, wm);
+    }
+
+    int active_w[GNO_V88_NUM_WARPS];
+    int n_aw = 0;
+    for (int w = 0; w < GNO_V88_NUM_WARPS; ++w) {
+        if (wm & (1U << w)) active_w[n_aw++] = w * GNO_V88_WARP_LANES;
+    }
+
+    /* Extract compact CSR non-zeros once for all steps */
+    uint16_t row_off[GNO_V88_NROWS + 1];
+    uint8_t  col_idx[GNO_V88_NROWS * GNO_V88_NROWS];
+    uint64_t nz_v[GNO_V88_NROWS * GNO_V88_NROWS];
+    uint16_t nnz = 0;
+    for (int r = 0; r < GNO_V88_NROWS; ++r) {
+        row_off[r] = nnz;
+        const uint64_t* row = &mat_flat[(size_t)r * GNO_V88_NROWS];
+        for (int c = 0; c < GNO_V88_NROWS; ++c) {
+            uint64_t val = row[c];
+            if (val != 0ULL) {
+                col_idx[nnz] = (uint8_t)c;
+                nz_v[nnz] = val;
+                nnz++;
+            }
+        }
+    }
+    row_off[GNO_V88_NROWS] = nnz;
+
+    for (uint32_t s = 0; s < steps; ++s) {
+        for (int aw = 0; aw < n_aw; ++aw) {
+            int base = active_w[aw];
+            for (int r = 0; r < GNO_V88_NROWS; ++r) {
+                uint16_t k0 = row_off[r];
+                uint16_t k1 = row_off[r + 1];
+                uint64_t* dst = &eng->dirty_tmp[r][base];
+#if GNO_V88_USE_AVX512
+                __m512i a0 = _mm512_setzero_si512();
+                __m512i a1 = _mm512_setzero_si512();
+                __m512i a2 = _mm512_setzero_si512();
+                __m512i a3 = _mm512_setzero_si512();
+                for (uint16_t k = k0; k < k1; ++k) {
+                    const uint64_t* src = &state[(size_t)col_idx[k] * GNO_V88_LANES + base];
+                    __m512i vc = _mm512_set1_epi64((long long)nz_v[k]);
+                    a0 = _mm512_add_epi64(a0, _mm512_mullo_epi64(vc, _mm512_loadu_si512((const void*)(src + 0))));
+                    a1 = _mm512_add_epi64(a1, _mm512_mullo_epi64(vc, _mm512_loadu_si512((const void*)(src + 8))));
+                    a2 = _mm512_add_epi64(a2, _mm512_mullo_epi64(vc, _mm512_loadu_si512((const void*)(src + 16))));
+                    a3 = _mm512_add_epi64(a3, _mm512_mullo_epi64(vc, _mm512_loadu_si512((const void*)(src + 24))));
+                }
+                _mm512_storeu_si512((void*)(dst + 0), a0);
+                _mm512_storeu_si512((void*)(dst + 8), a1);
+                _mm512_storeu_si512((void*)(dst + 16), a2);
+                _mm512_storeu_si512((void*)(dst + 24), a3);
+#else
+                memset(dst, 0, sizeof(uint64_t) * GNO_V88_WARP_LANES);
+                for (uint16_t k = k0; k < k1; ++k) {
+                    const uint64_t* src = &state[(size_t)col_idx[k] * GNO_V88_LANES + base];
+                    uint64_t val = nz_v[k];
+                    for (int l = 0; l < GNO_V88_WARP_LANES; ++l) {
+                        dst[l] += val * src[l];
+                    }
+                }
+#endif
+            }
+            for (int r = 0; r < GNO_V88_NROWS; ++r) {
+                memcpy(&state[r * GNO_V88_LANES + base],
+                       &eng->dirty_tmp[r][base],
+                       sizeof(uint64_t) * GNO_V88_WARP_LANES);
+            }
+        }
+    }
+
+    if (fault_flag) {
+        restore_warps_full_from_buf(state, eng->rollback_buf, wm);
+        eng->stats.fault_rollbacks++;
+        eng->stats.rollback_rows_copied += (uint64_t)popcount4(wm) * GNO_V88_NROWS;
+    }
+    eng->stats.l2_dense_bypasses++;
+    eng->stats.exec_ns += (now_ns() - t0);
+}
+
 /* Execute L1 dyadic plan on warp_mask (coefficient-outer multi-warp sweep) */
 static void exec_l1_plan_warps(
     GnoV88Engine* eng,
@@ -595,6 +741,7 @@ static int resolve_plan_l1l2(
     const uint64_t* mat_flat,
     uint32_t scan_miss_thresh,
     uint32_t l2_promote_thresh,
+    int use_sparse_sq,
     int* out_idx
 ) {
     uint64_t t0 = now_ns();
@@ -667,7 +814,14 @@ static int resolve_plan_l1l2(
         dst->pow_mat[0], dst->dirty_rows, &dst->read_row_mask, &dst->write_row_mask
     );
     for (int p = 1; p < GNO_V88_MAX_POWS; ++p) {
-        matmul32_mod64(dst->pow_mat[p - 1], dst->pow_mat[p - 1], dst->pow_mat[p]);
+        if (use_sparse_sq && dst->dirty_count <= 24U) {
+            matmul32_dirty_mod64(
+                dst->pow_mat[p - 1], dst->pow_mat[p - 1], dst->pow_mat[p],
+                dst->dirty_rows, dst->dirty_count, dst->read_row_mask, dst->write_row_mask
+            );
+        } else {
+            matmul32_mod64(dst->pow_mat[p - 1], dst->pow_mat[p - 1], dst->pow_mat[p]);
+        }
     }
 
     *out_idx = victim;
@@ -987,23 +1141,40 @@ int gno_v88_dispatch_batch(
             }
 
             const uint64_t* mat_flat = &prog_mats[(size_t)tk->prog_index * GNO_V88_NROWS * GNO_V88_NROWS];
-            int idx = 0;
-            int level = resolve_plan_l1l2(
-                eng, tk->prog_id, tk->prog_version, mat_flat,
-                scan_miss_thresh, l2_promote_thresh, &idx
-            );
+            int use_v88_fast = (mode != GNO_V88_MODE_M1_V86_WARP_GREEDY);
 
-            if (merged_healthy_mask) {
-                execute_resolved_plan(
-                    eng, state, level, idx, tk->steps,
-                    merged_healthy_mask, 0U, enable_sparse_rollback, mutant_id
-                );
+            /* Dense-matrix direct AVX-512 bypass gate for M2..M5 when dirty_count >= 24 and steps <= 10 */
+            int dense_bypass = 0;
+            if (use_v88_fast && tk->steps <= 10U && popcount32(tk->write_row_mask) >= 24U) {
+                dense_bypass = 1;
             }
-            if (merged_fault_mask) {
-                execute_resolved_plan(
-                    eng, state, level, idx, tk->steps,
-                    merged_fault_mask, 1U, enable_sparse_rollback, mutant_id
+
+            if (dense_bypass) {
+                if (merged_healthy_mask) {
+                    exec_direct_avx512_warps(eng, state, mat_flat, tk->steps, merged_healthy_mask, 0U);
+                }
+                if (merged_fault_mask) {
+                    exec_direct_avx512_warps(eng, state, mat_flat, tk->steps, merged_fault_mask, 1U);
+                }
+            } else {
+                int idx = 0;
+                int level = resolve_plan_l1l2(
+                    eng, tk->prog_id, tk->prog_version, mat_flat,
+                    scan_miss_thresh, l2_promote_thresh, use_v88_fast, &idx
                 );
+
+                if (merged_healthy_mask) {
+                    execute_resolved_plan(
+                        eng, state, level, idx, tk->steps,
+                        merged_healthy_mask, 0U, enable_sparse_rollback, mutant_id
+                    );
+                }
+                if (merged_fault_mask) {
+                    execute_resolved_plan(
+                        eng, state, level, idx, tk->steps,
+                        merged_fault_mask, 1U, enable_sparse_rollback, mutant_id
+                    );
+                }
             }
         }
 
