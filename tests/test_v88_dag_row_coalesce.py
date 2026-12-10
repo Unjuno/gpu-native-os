@@ -152,6 +152,7 @@ class TestV88DagRowCoalesce(unittest.TestCase):
                 self.assertEqual(h, oracle_h)
                 self.assertEqual(st.waves_executed, len(sch_serial.tasks))
                 self.assertEqual(st.ooo_hoisted_tasks, 0)
+                self.assertEqual(st.l2_dense_bypasses, len(sch_serial.tasks))
 
 
 if __name__ == "__main__":

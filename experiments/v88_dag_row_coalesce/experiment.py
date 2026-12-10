@@ -445,21 +445,28 @@ def run_policy_search(
             cur_e_metrics = m
             cur_e_pol = cand  # type: ignore[assignment]
 
-    # 3. evo_cvar_minimax (maximizing Train 0.6*geomean_speedup + 0.4*worst_speedup, budget evaluations)
+    # 3. evo_cvar_minimax (4-individual diverse-seeded population CVaR evolution, budget evaluations)
     rng_c = random.Random(seed + 303)
-    cur_c_pol = (8, 8, 1, 1, 1, 6, 4)
-    cur_c_metrics = _eval_train_metrics(cur_c_pol)
-    for _ in range(max(0, budget - 1)):
-        cand_list = list(cur_c_pol)
-        # Mutate 1 or 2 dimensions
-        n_mut = 1 if rng_c.random() < 0.7 else 2
+    pop_c: List[Tuple[Tuple[float, float, float, float], Tuple[int, int, int, int, int, int, int]]] = []
+    seed_pol_c = (8, 8, 1, 1, 1, 6, 4)
+    pop_c.append((_eval_train_metrics(seed_pol_c), seed_pol_c))
+    evals_c = 1
+    while len(pop_c) < 4 and evals_c < budget:
+        cand = tuple(rng_c.choice(c) for c in all_choices)
+        pop_c.append((_eval_train_metrics(cand), cand))  # type: ignore[arg-type]
+        evals_c += 1
+    while evals_c < budget:
+        pop_c.sort(key=lambda x: x[0][3], reverse=True)
+        parent = pop_c[0][1] if rng_c.random() < 0.7 else pop_c[1][1]
+        cand_list = list(parent)
+        n_mut = 1 if rng_c.random() < 0.65 else 2
         for dim in rng_c.sample(range(len(all_choices)), n_mut):
             cand_list[dim] = rng_c.choice(all_choices[dim])
         cand = tuple(cand_list)
-        m = _eval_train_metrics(cand)  # type: ignore[arg-type]
-        if m[3] >= cur_c_metrics[3]:
-            cur_c_metrics = m
-            cur_c_pol = cand  # type: ignore[assignment]
+        pop_c.append((_eval_train_metrics(cand), cand))  # type: ignore[arg-type]
+        evals_c += 1
+    pop_c.sort(key=lambda x: x[0][3], reverse=True)
+    cur_c_metrics, cur_c_pol = pop_c[0]
 
     # Evaluate all 3 winners on Held-Out Test (strictly after Train search finishes)
     r_test = _eval_test_metrics(best_r_pol)
