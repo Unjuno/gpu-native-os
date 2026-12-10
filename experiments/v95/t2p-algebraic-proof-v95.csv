@@ -1,0 +1,5 @@
+theorem,trials,passed,missed_silent,pass_rate_pct,guarantee_type
+T1_single_word_64bit_burst_sec,2000,2000,0,100.0,BIT_EXACT_SELF_HEALING
+T2_two_word_same_row_detection,2000,2000,0,100.0,DETECTION_ESCALATION
+T3_four_corner_same_mask_detection,2000,2000,0,100.0,DETECTION_ESCALATION_P_FAIL_2E-128
+T4_whitebox_forged_row_wsum_caught_by_col_xor,500,500,0,100.0,NON_CRYPTOGRAPHIC_DEFENSE_IN_DEPTH
