@@ -1,0 +1,9 @@
+scenario_id,scenario,policy_id,policy,N,K_live,state_bytes,ecc_meta_bytes,epochs,scrubs_executed,final_scrub_interval,traffic_bytes,faults_injected,faults_repaired,uncorrectable_detected,survived_exact,p50_us,p95_us,speedup_vs_static_s1,trials
+0,clean_steady,0,Static_S1,512,1024,4194304,16384,64,64,1,281034752,0,0,0,1,19221.438,19662.151,1.0,5
+0,clean_steady,1,Static_S4,512,1024,4194304,16384,64,16,4,79708160,0,0,0,1,7263.578,7278.168,2.6463,5
+0,clean_steady,2,Static_S8,512,1024,4194304,16384,64,8,8,46153728,0,0,0,1,5298.967,5460.878,3.6274,5
+0,clean_steady,3,Adaptive_S8_S1,512,1024,4194304,16384,64,8,8,46153728,0,0,0,1,5334.222,5353.803,3.6034,5
+1,boundary_fault_storm,0,Static_S1,512,1024,4194304,16384,64,64,1,281034752,8,8,0,1,19289.313,19405.573,1.0,5
+1,boundary_fault_storm,1,Static_S4,512,1024,4194304,16384,64,16,4,79708160,8,1,12,0,7423.58,7487.16,2.5984,5
+1,boundary_fault_storm,2,Static_S8,512,1024,4194304,16384,64,8,8,46153728,8,1,6,0,5351.186,5365.822,3.6047,5
+1,boundary_fault_storm,3,Adaptive_S8_S1,512,1024,4194304,16384,64,29,8,134234112,8,8,0,1,10604.272,10650.628,1.819,5
