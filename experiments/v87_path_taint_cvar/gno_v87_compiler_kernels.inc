@@ -459,6 +459,7 @@ typedef struct {
     uint8_t     has_mem_op;
     uint8_t     has_load_op;
     uint8_t     has_store_op;
+    uint32_t    cas_op_count;
     uint64_t    dirty_mask;
     uint64_t    read_mask;
     Mat64      *full_mat;
@@ -511,6 +512,7 @@ static void compile_block(
             cb->has_mem_op = 1u;
             cb->has_load_op = 1u;
             cb->has_store_op = 1u;
+            cb->cas_op_count++;
             if (ins->dst < GNO_V87_DIM) cb->read_mask |= (1ULL << ins->dst);
             if (ins->src < GNO_V87_DIM) {
                 cb->read_mask |= (1ULL << ins->src);
