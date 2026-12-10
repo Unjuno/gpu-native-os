@@ -137,10 +137,21 @@ class TestV87PathTaintCVarTensorISA(unittest.TestCase):
     def test_cas_lockfree_claim_high_contention_exact_parity(self) -> None:
         """Exact OP_CAS_IND bit-for-bit strict-serial parity under high contention (mem_words=16, B=128)."""
         wl = build_cas_lockfree_claim(mem_words=16, batch_size=128)
-        self._verify_all_modes(
+        results = self._verify_all_modes(
             wl,
             policy=PolicyV87(indep_init_window=128, serial_fallback_thresh=0),
         )
+        self.assertEqual(results[MODE_AUTO].used_direct_serial_gate, 1)
+
+    def test_cas_density_gate_crossover(self) -> None:
+        """CAS-density gate engages at mem_words=256 (256/(1+3)=64<=64) and disengages at mem_words=4096."""
+        wl_hot = build_cas_lockfree_claim(mem_words=256, batch_size=64)
+        res_hot = self._verify_all_modes(wl_hot)
+        self.assertEqual(res_hot[MODE_AUTO].used_direct_serial_gate, 1)
+
+        wl_low = build_cas_lockfree_claim(mem_words=4096, batch_size=64)
+        res_low = self._verify_all_modes(wl_low)
+        self.assertEqual(res_low[MODE_AUTO].used_direct_serial_gate, 0)
 
     def test_cycle3_untainted_collapse_and_parity(self) -> None:
         """3-block affine cycle + indirect RMW collapses cycles and matches oracle across all 6 modes."""

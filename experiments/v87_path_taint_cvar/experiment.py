@@ -66,6 +66,7 @@ def build_crossover_workloads(batch_size: int = 1024) -> List[Tuple[str, Workloa
         ("kv_cold_tainted_mixed_256", build_kv_cold_tainted_mixed(256, batch_size, 875)),
         ("atomic_min_max_watermark_16", build_atomic_min_max_watermark(16, batch_size, 876)),
         ("cas_lockfree_claim_256", build_cas_lockfree_claim(256, batch_size, 877)),
+        ("cas_lockfree_claim_4096", build_cas_lockfree_claim(4096, batch_size, 879)),
         ("cycle3_untainted_256", build_cycle3_untainted(256, batch_size, 878)),
     ]
 
