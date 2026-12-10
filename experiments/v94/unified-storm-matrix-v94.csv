@@ -1,0 +1,17 @@
+scenario_id,scenario,policy_id,policy,N,K_live,epochs,scrubs_executed,final_scrub_interval,traffic_bytes,faults_injected,faults_repaired,uncorrectable_detected,caps_rejected,oracle_match,silent_corruption,outcome,elapsed_us
+0,clean_steady,0,Static_S1,64,128,64,64,1,4786176,0,0,0,0,1,0,EXACT_SURVIVED,192.142
+0,clean_steady,1,Static_S4,64,128,64,16,4,1640448,0,0,0,0,1,0,EXACT_SURVIVED,157.378
+0,clean_steady,2,Static_S8,64,128,64,8,8,1116160,0,0,0,0,1,0,EXACT_SURVIVED,117.96
+0,clean_steady,3,Adaptive_S8_S1,64,128,64,8,8,1116160,0,0,0,0,1,0,EXACT_SURVIVED,112.29
+1,boundary_fault_storm,0,Static_S1,64,128,64,64,1,4786176,8,8,0,0,1,0,EXACT_SURVIVED,174.208
+1,boundary_fault_storm,1,Static_S4,64,128,64,16,4,1640448,8,1,12,0,0,0,ROLLBACK_ESCALATED,101.51
+1,boundary_fault_storm,2,Static_S8,64,128,64,8,8,1116160,8,1,6,0,0,0,ROLLBACK_ESCALATED,73.535
+1,boundary_fault_storm,3,Adaptive_S8_S1,64,128,64,29,8,2492416,8,8,0,0,1,0,EXACT_SURVIVED,116.372
+2,midwindow_burst_boundary,0,Static_S1,64,128,64,64,1,4786176,4,4,0,0,1,0,EXACT_SURVIVED,174.149
+2,midwindow_burst_boundary,1,Static_S4,64,128,64,16,4,1640448,4,0,12,0,0,0,ROLLBACK_ESCALATED,86.704
+2,midwindow_burst_boundary,2,Static_S8,64,128,64,8,8,1116160,4,0,6,0,0,0,ROLLBACK_ESCALATED,72.055
+2,midwindow_burst_boundary,3,Adaptive_S8_S1,64,128,64,43,1,3409920,4,0,41,0,0,0,ROLLBACK_ESCALATED,145.835
+3,composed_storm_and_caps,0,Static_S1,64,128,64,64,1,4786176,8,8,0,128,1,0,EXACT_SURVIVED,172.219
+3,composed_storm_and_caps,1,Static_S4,64,128,64,16,4,1640448,8,1,12,128,0,0,ROLLBACK_ESCALATED,86.929
+3,composed_storm_and_caps,2,Static_S8,64,128,64,8,8,1116160,8,1,6,128,0,0,ROLLBACK_ESCALATED,68.869
+3,composed_storm_and_caps,3,Adaptive_S8_S1,64,128,64,29,8,2492416,8,8,0,128,1,0,EXACT_SURVIVED,121.273
