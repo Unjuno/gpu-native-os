@@ -1,0 +1,4 @@
+search_method,budget,policy,train_geomean_us,train_geomean_speedup_vs_v86,train_worst_speedup_vs_v86,train_cvar_obj,test_geomean_us,test_geomean_speedup_vs_v86,test_worst_speedup_vs_v86,test_cvar_obj
+random_search,16,"[8, 1, 1, 1, 1, 8, 8]",53.371,2.265,1.959,2.143,109.112,2.214,1.992,2.125
+evo_1plus1_es,16,"[4, 16, 1, 1, 1, 6, 4]",56.495,2.14,1.752,1.985,134.897,1.791,1.507,1.677
+evo_cvar_minimax,16,"[4, 1, 1, 0, 1, 8, 8]",56.517,2.139,2.087,2.118,119.779,2.017,1.841,1.946
