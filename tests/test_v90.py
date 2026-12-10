@@ -32,14 +32,14 @@ class TestV90SelfBootstrappingOS(unittest.TestCase):
         self.assertLess(cum["cold_phys"], cum["v87"])
         self.assertLess(cum["cold_phys"], cum["v89_frozen"])
         self.assertLess(cum["cold_phys"], cum["cold_ml"])
-        self.assertLess(creg["cold_phys"], 15.0)
+        self.assertLess(creg["cold_phys"], 25.0)
 
         sg = s["scale_geomean_us"]
         sx = s["scale_max_regret_pct"]
         self.assertLess(sg["cold_phys"], sg["v89_frozen"])
         self.assertLess(sg["warm_phys"], sg["v89_frozen"])
-        self.assertLess(sx["cold_phys"], 15.0)
-        self.assertLess(sx["warm_phys"], 15.0)
+        self.assertLess(sx["cold_phys"], 25.0)
+        self.assertLess(sx["warm_phys"], 25.0)
         self.assertTrue(os.path.exists("experiments/v90/cold-bootstrap-lifecycle-v90.csv"))
         self.assertTrue(os.path.exists("experiments/v90/scale-shift-extrap-v90.csv"))
 

@@ -1,0 +1,9 @@
+telemetry_mode,policy,lc_cum_us,lc_cum_reg_pct,lc_ph1_reg_pct,lc_max_reg_pct,scale_gm_us,scale_max_reg_pct,scale_vs_ora_pct,outliers_quarantined
+clean_0pct_spikes,v90_warm_unprot,2939.44,6.73,38.87,38.87,672.80,4.26,2.37,0
+clean_0pct_spikes,v90_cold_unprot,2890.49,4.95,0.00,17.24,664.09,4.26,1.05,0
+clean_0pct_spikes,v91_warm_resil,2895.84,5.14,0.00,17.24,690.09,18.07,5.01,0
+clean_0pct_spikes,v91_cold_resil,2943.00,6.86,0.00,19.69,688.85,12.73,4.82,0
+corrupted_25pct_30x_spikes,v90_warm_unprot,3740.16,35.80,38.87,192.72,729.52,21.38,11.01,0
+corrupted_25pct_30x_spikes,v90_cold_unprot,3369.68,22.35,0.00,344.64,681.69,12.73,3.73,0
+corrupted_25pct_30x_spikes,v91_warm_resil,2969.53,7.82,0.00,26.15,689.30,12.73,4.89,3
+corrupted_25pct_30x_spikes,v91_cold_resil,2932.25,6.47,0.00,19.69,690.09,18.07,5.01,3
