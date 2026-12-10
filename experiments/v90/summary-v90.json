@@ -1,0 +1,573 @@
+{
+  "experiment_id": "GNO-V90-ONLINE-REGIME-DISPATCH-OS",
+  "timestamp_utc": "2026-12-10T07:41:04Z",
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "python": "3.11.2",
+    "cpu_cores": 2,
+    "execution_domain": "cpu_emulated_x86_64",
+    "physical_gpu_ready": false,
+    "notes": "NO_NVCC, NO_Z3; 2-vCPU container; physical SM80/SM90 measurements require NVIDIA GPU via `make sm80` / `make sm90`."
+  },
+  "verification": {
+    "total_oracle_checks": 288,
+    "total_oracle_mismatches": 0,
+    "tx_holdout_checks": 80,
+    "tx_holdout_mismatches": 0,
+    "asan_direct_pass": true,
+    "asan_ref8_pass": true,
+    "asan_ubsan_pass": true
+  },
+  "part_a_unified_router": {
+    "regimes": {
+      "barrier_heavy_100tx_x1": {
+        "n_insts": 13000,
+        "expected_reuse": 1,
+        "plan_mem_budget_kib": 0.0,
+        "variants": {
+          "auto_router": {
+            "chosen_exec_mode": "DIRECT_SERIAL",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 1.91,
+            "compile_plan_p50_us": 17.65,
+            "exec_p50_us": 218.8,
+            "exec_p99_us": 228.12,
+            "effective_e2e_us": 236.45,
+            "plan_scatter_kib": 0.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_direct": {
+            "chosen_exec_mode": "DIRECT_SERIAL",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 1.79,
+            "compile_plan_p50_us": 17.96,
+            "exec_p50_us": 217.2,
+            "exec_p99_us": 233.04,
+            "effective_e2e_us": 235.16,
+            "plan_scatter_kib": 0.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_copy32": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 1.92,
+            "compile_plan_p50_us": 62.84,
+            "exec_p50_us": 252.73,
+            "exec_p99_us": 265.48,
+            "effective_e2e_us": 315.57,
+            "plan_scatter_kib": 400.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_ref8": {
+            "chosen_exec_mode": "REF8_EXACT_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": true,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 1.84,
+            "compile_plan_p50_us": 111.47,
+            "exec_p50_us": 242.92,
+            "exec_p99_us": 249.76,
+            "effective_e2e_us": 354.39,
+            "plan_scatter_kib": 100.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          }
+        }
+      },
+      "mixed_tx_and_bulk_45k_x1": {
+        "n_insts": 45768,
+        "expected_reuse": 1,
+        "plan_mem_budget_kib": 0.0,
+        "variants": {
+          "auto_router": {
+            "chosen_exec_mode": "DIRECT_SERIAL",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 4.08,
+            "compile_plan_p50_us": 71.17,
+            "exec_p50_us": 600.9,
+            "exec_p99_us": 613.85,
+            "effective_e2e_us": 672.07,
+            "plan_scatter_kib": 0.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_direct": {
+            "chosen_exec_mode": "DIRECT_SERIAL",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 4.15,
+            "compile_plan_p50_us": 73.45,
+            "exec_p50_us": 599.41,
+            "exec_p99_us": 611.6,
+            "effective_e2e_us": 672.86,
+            "plan_scatter_kib": 0.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_copy32": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 8.1,
+            "compile_plan_p50_us": 624.47,
+            "exec_p50_us": 321.23,
+            "exec_p99_us": 338.12,
+            "effective_e2e_us": 945.7,
+            "plan_scatter_kib": 610.47,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_ref8": {
+            "chosen_exec_mode": "REF8_EXACT_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": true,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 5.94,
+            "compile_plan_p50_us": 707.92,
+            "exec_p50_us": 330.68,
+            "exec_p99_us": 347.0,
+            "effective_e2e_us": 1038.6,
+            "plan_scatter_kib": 152.62,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          }
+        }
+      },
+      "skewed_shard0_65k_x1": {
+        "n_insts": 65536,
+        "expected_reuse": 1,
+        "plan_mem_budget_kib": 0.0,
+        "variants": {
+          "auto_router": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 4.13,
+            "compile_plan_p50_us": 433.57,
+            "exec_p50_us": 386.16,
+            "exec_p99_us": 395.36,
+            "effective_e2e_us": 819.73,
+            "plan_scatter_kib": 2048.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_direct": {
+            "chosen_exec_mode": "DIRECT_SERIAL",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 3.08,
+            "compile_plan_p50_us": 119.43,
+            "exec_p50_us": 823.07,
+            "exec_p99_us": 842.84,
+            "effective_e2e_us": 942.51,
+            "plan_scatter_kib": 0.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_copy32": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 3.96,
+            "compile_plan_p50_us": 432.17,
+            "exec_p50_us": 380.28,
+            "exec_p99_us": 396.72,
+            "effective_e2e_us": 812.45,
+            "plan_scatter_kib": 2048.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_ref8": {
+            "chosen_exec_mode": "REF8_EXACT_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": true,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 3.5,
+            "compile_plan_p50_us": 732.18,
+            "exec_p50_us": 384.6,
+            "exec_p99_us": 426.88,
+            "effective_e2e_us": 1116.78,
+            "plan_scatter_kib": 512.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          }
+        }
+      },
+      "large_uniform_262k_x1": {
+        "n_insts": 262144,
+        "expected_reuse": 1,
+        "plan_mem_budget_kib": 0.0,
+        "variants": {
+          "auto_router": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 5.46,
+            "compile_plan_p50_us": 1966.39,
+            "exec_p50_us": 1496.44,
+            "exec_p99_us": 2060.95,
+            "effective_e2e_us": 3462.84,
+            "plan_scatter_kib": 8192.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_direct": {
+            "chosen_exec_mode": "DIRECT_SERIAL",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 2.64,
+            "compile_plan_p50_us": 672.7,
+            "exec_p50_us": 3769.49,
+            "exec_p99_us": 3849.4,
+            "effective_e2e_us": 4442.19,
+            "plan_scatter_kib": 0.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_copy32": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 3.9,
+            "compile_plan_p50_us": 1622.07,
+            "exec_p50_us": 2979.52,
+            "exec_p99_us": 3930.32,
+            "effective_e2e_us": 4601.59,
+            "plan_scatter_kib": 8192.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_ref8": {
+            "chosen_exec_mode": "REF8_EXACT_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": true,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 4.75,
+            "compile_plan_p50_us": 3836.38,
+            "exec_p50_us": 1770.27,
+            "exec_p99_us": 1974.1,
+            "effective_e2e_us": 5606.65,
+            "plan_scatter_kib": 2048.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          }
+        }
+      },
+      "large_uniform_262k_ram4mb_x16": {
+        "n_insts": 262144,
+        "expected_reuse": 16,
+        "plan_mem_budget_kib": 4096.0,
+        "variants": {
+          "auto_router": {
+            "chosen_exec_mode": "REF8_EXACT_PAR",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": true,
+            "ram_cap_triggered": true,
+            "probe_p50_us": 3.66,
+            "compile_plan_p50_us": 2920.87,
+            "exec_p50_us": 1725.68,
+            "exec_p99_us": 1911.06,
+            "effective_e2e_us": 30531.76,
+            "plan_scatter_kib": 2048.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_direct": {
+            "chosen_exec_mode": "DIRECT_SERIAL",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 3.53,
+            "compile_plan_p50_us": 816.78,
+            "exec_p50_us": 4241.95,
+            "exec_p99_us": 4609.96,
+            "effective_e2e_us": 68688.0,
+            "plan_scatter_kib": 0.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_copy32": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 4.01,
+            "compile_plan_p50_us": 2157.38,
+            "exec_p50_us": 1477.41,
+            "exec_p99_us": 1504.18,
+            "effective_e2e_us": 25795.91,
+            "plan_scatter_kib": 8192.0,
+            "ram_budget_compliant": false,
+            "oracle_exact": true
+          },
+          "static_ref8": {
+            "chosen_exec_mode": "REF8_EXACT_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": true,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 3.18,
+            "compile_plan_p50_us": 2519.45,
+            "exec_p50_us": 1710.26,
+            "exec_p99_us": 1731.43,
+            "effective_e2e_us": 29883.56,
+            "plan_scatter_kib": 2048.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          }
+        }
+      },
+      "dead_snap_100ep_x16": {
+        "n_insts": 25700,
+        "expected_reuse": 16,
+        "plan_mem_budget_kib": 0.0,
+        "variants": {
+          "auto_router": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": true,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 2.79,
+            "compile_plan_p50_us": 159.32,
+            "exec_p50_us": 17.52,
+            "exec_p99_us": 18.16,
+            "effective_e2e_us": 439.64,
+            "plan_scatter_kib": 64.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_direct": {
+            "chosen_exec_mode": "DIRECT_SERIAL",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 1.8,
+            "compile_plan_p50_us": 31.14,
+            "exec_p50_us": 257.32,
+            "exec_p99_us": 266.57,
+            "effective_e2e_us": 4148.26,
+            "plan_scatter_kib": 0.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_copy32": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 2.45,
+            "compile_plan_p50_us": 156.32,
+            "exec_p50_us": 17.87,
+            "exec_p99_us": 18.88,
+            "effective_e2e_us": 442.27,
+            "plan_scatter_kib": 64.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_ref8": {
+            "chosen_exec_mode": "REF8_EXACT_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": true,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 2.56,
+            "compile_plan_p50_us": 158.06,
+            "exec_p50_us": 19.24,
+            "exec_p99_us": 21.24,
+            "effective_e2e_us": 465.94,
+            "plan_scatter_kib": 16.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          }
+        }
+      },
+      "hidden_burst_negctrl_x1": {
+        "n_insts": 65536,
+        "expected_reuse": 1,
+        "plan_mem_budget_kib": 0.0,
+        "variants": {
+          "auto_router": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 2.4,
+            "compile_plan_p50_us": 366.36,
+            "exec_p50_us": 568.43,
+            "exec_p99_us": 644.27,
+            "effective_e2e_us": 934.79,
+            "plan_scatter_kib": 2048.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_direct": {
+            "chosen_exec_mode": "DIRECT_SERIAL",
+            "chosen_coal_mode": "OFF",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 2.58,
+            "compile_plan_p50_us": 105.39,
+            "exec_p50_us": 1105.83,
+            "exec_p99_us": 1153.05,
+            "effective_e2e_us": 1211.22,
+            "plan_scatter_kib": 0.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_copy32": {
+            "chosen_exec_mode": "COPY32_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": false,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 2.01,
+            "compile_plan_p50_us": 343.6,
+            "exec_p50_us": 560.33,
+            "exec_p99_us": 595.95,
+            "effective_e2e_us": 903.92,
+            "plan_scatter_kib": 2048.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          },
+          "static_ref8": {
+            "chosen_exec_mode": "REF8_EXACT_PAR",
+            "chosen_coal_mode": "CHECKPOINT_GATE",
+            "used_exact_map": true,
+            "ram_cap_triggered": false,
+            "probe_p50_us": 2.35,
+            "compile_plan_p50_us": 562.63,
+            "exec_p50_us": 579.99,
+            "exec_p99_us": 604.59,
+            "effective_e2e_us": 1142.62,
+            "plan_scatter_kib": 512.0,
+            "ram_budget_compliant": true,
+            "oracle_exact": true
+          }
+        }
+      }
+    },
+    "suite_summary": {
+      "total_effective_e2e_us": {
+        "auto_router": 37097.28,
+        "static_direct": 80340.19,
+        "static_copy32": 33817.42,
+        "static_ref8": 39608.54
+      },
+      "auto_speedup_vs_static_direct": 2.166,
+      "auto_speedup_vs_static_copy32": 0.912,
+      "auto_speedup_vs_static_ref8": 1.068
+    }
+  },
+  "part_c_router_meta_search": {
+    "n_policies": 12,
+    "budget": 16,
+    "seeds": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "ood_best_policy": {
+      "direct_serial_max_ops": 16384,
+      "coal_dup_thresh": 0.25,
+      "exact_map_reuse_thresh": 16,
+      "ood_p50_us": 4488.31
+    },
+    "static_baselines_ood_p50_us": {
+      "static_direct": 9314.41,
+      "static_copy32": 4877.79,
+      "static_ref8": 5562.08
+    },
+    "algorithms": {
+      "random_search": {
+        "ood_p50_us": 4555.52,
+        "ood_p99_us": 4722.66,
+        "ood_regret_pct": 1.5,
+        "speedup_vs_static_direct": 2.045,
+        "speedup_vs_static_copy32": 1.071,
+        "per_seed_ood_p50_us": [
+          4555.52,
+          4558.6,
+          4503.78,
+          4503.78,
+          4555.52
+        ]
+      },
+      "evolutionary_es": {
+        "ood_p50_us": 4489.59,
+        "ood_p99_us": 4690.72,
+        "ood_regret_pct": 0.03,
+        "speedup_vs_static_direct": 2.075,
+        "speedup_vs_static_copy32": 1.086,
+        "per_seed_ood_p50_us": [
+          4555.52,
+          4489.59,
+          4489.59,
+          4503.78,
+          4489.59
+        ]
+      },
+      "bayesian_gp_ei": {
+        "ood_p50_us": 4503.78,
+        "ood_p99_us": 4784.17,
+        "ood_regret_pct": 0.34,
+        "speedup_vs_static_direct": 2.068,
+        "speedup_vs_static_copy32": 1.083,
+        "per_seed_ood_p50_us": [
+          4503.78,
+          4503.78,
+          4503.78,
+          4503.78,
+          4503.78
+        ]
+      },
+      "ucb1_bandit": {
+        "ood_p50_us": 4503.78,
+        "ood_p99_us": 4784.17,
+        "ood_regret_pct": 0.34,
+        "speedup_vs_static_direct": 2.068,
+        "speedup_vs_static_copy32": 1.083,
+        "per_seed_ood_p50_us": [
+          4503.78,
+          4503.78,
+          4503.78,
+          4503.78,
+          4503.78
+        ]
+      }
+    }
+  },
+  "htdcu": {
+    "H": "A single O(1) 4-window strided online regime classifier (< 5 us, zero malloc) unifying DIRECT_SERIAL (small/barrier 1-shot), COPY32_PAR + adaptive_gate_512 (large/repeated within RAM budget), REF8_PAR (strict RAM-budget cap), and CHECKPOINT_GATE coalescing beats every fixed static execution mode simultaneously across diverse regimes while preserving 0/N bit-exactness.",
+    "T": "Evaluated ROUTER_AUTO vs STATIC_DIRECT, STATIC_COPY32, and STATIC_REF8 across 7 regimes (including 4 MiB RAM-capped 262k and hidden-burst negative control), 80 adversarial TX/crash holdouts + ASan/UBSan, and 4-algorithm OOD meta-search over 12 router threshold policies on 6 disjoint OOD regimes.",
+    "D": "PASS if 0/N oracle mismatches, ASan/UBSan PASS, ROUTER_AUTO beats all 3 static baselines on total suite E2E, enforces strict 4 MiB RAM budget via REF8_EXACT_PAR, and reports any negative-control blind spot honestly.",
+    "C": "On hidden_burst_negctrl_x1 (hot duplicate burst placed strictly between the 4 strided probe windows), O(1) probing misses the duplicate burst and leaves coalescing off, honestly quantifying the sampling blind spot.",
+    "U": "Measured on 2 vCPUs (execution_domain=cpu_emulated_x86_64, physical_gpu_ready=false); optimal direct_serial_max_ops and RAM thresholds will shift on physical SM80/SM90 GPU silicon."
+  },
+  "artifact_sha256_prefix12": {
+    "experiments/v90/gno_v90_regime_dispatch_os.cuh": "f304f8b6fe34",
+    "experiments/v90/gno_v90_bridge.cpp": "a812944612a4",
+    "experiments/v90/runtime.py": "e7f0266e0970",
+    "experiments/v90/experiment.py": "b9b98baf5fef",
+    "experiments/v90/Makefile": "34470e7866f0",
+    "experiments/v90/summary-v90.json": "700a81712779"
+  }
+}
