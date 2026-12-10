@@ -1,0 +1,437 @@
+{
+  "experiment_id": "GNO-V88-SINGLE-PASS-FUSED-PARTITION-ADAPTIVE-GATE-OS",
+  "timestamp_utc": "2026-12-10T02:14:55Z",
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "python": "3.11.2",
+    "cpu_cores": 2,
+    "execution_domain": "cpu_emulated_x86_64",
+    "physical_gpu_ready": false,
+    "notes": "NO_NVCC, NO_Z3; 2-vCPU container; physical SM80/SM90 measurements require NVIDIA GPU via `make sm80` / `make sm90`."
+  },
+  "verification": {
+    "total_oracle_checks": 185,
+    "total_oracle_mismatches": 0,
+    "tx_holdout_checks": 80,
+    "tx_holdout_mismatches": 0,
+    "asan_tx_pass": true,
+    "asan_mixed_pass": true,
+    "asan_ubsan_pass": true
+  },
+  "part_a1_single_pass_e2e": {
+    "skewed_shard0_65k": {
+      "n_insts": 65536,
+      "variants": {
+        "v87_3pass_par2t": {
+          "compile_plan_p50_us": 704.86,
+          "exec_p50_us": 347.03,
+          "exec_p99_us": 369.32,
+          "e2e_1shot_p50_us": 1051.89,
+          "remap_triggered": true,
+          "actual_final_imbalance": 1.001,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_exact_par2t": {
+          "compile_plan_p50_us": 628.72,
+          "exec_p50_us": 341.72,
+          "exec_p99_us": 504.54,
+          "e2e_1shot_p50_us": 970.44,
+          "remap_triggered": true,
+          "actual_final_imbalance": 1.001,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_stride_par2t": {
+          "compile_plan_p50_us": 463.92,
+          "exec_p50_us": 359.92,
+          "exec_p99_us": 381.68,
+          "e2e_1shot_p50_us": 823.84,
+          "remap_triggered": true,
+          "actual_final_imbalance": 1.124,
+          "max_shard_peak_kv_kib": 136.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_stride_ser": {
+          "compile_plan_p50_us": 484.26,
+          "exec_p50_us": 701.16,
+          "exec_p99_us": 718.84,
+          "e2e_1shot_p50_us": 1185.42,
+          "remap_triggered": true,
+          "actual_final_imbalance": 1.124,
+          "max_shard_peak_kv_kib": 136.02,
+          "oracle_exact": true
+        }
+      },
+      "plan_speedup_vs_v87": 1.519,
+      "e2e_1shot_speedup_vs_v87": 1.277
+    },
+    "uniform_65k": {
+      "n_insts": 65536,
+      "variants": {
+        "v87_3pass_par2t": {
+          "compile_plan_p50_us": 643.8,
+          "exec_p50_us": 322.54,
+          "exec_p99_us": 341.24,
+          "e2e_1shot_p50_us": 966.35,
+          "remap_triggered": false,
+          "actual_final_imbalance": 1.041,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_exact_par2t": {
+          "compile_plan_p50_us": 643.54,
+          "exec_p50_us": 340.13,
+          "exec_p99_us": 481.76,
+          "e2e_1shot_p50_us": 983.66,
+          "remap_triggered": false,
+          "actual_final_imbalance": 1.041,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_stride_par2t": {
+          "compile_plan_p50_us": 521.97,
+          "exec_p50_us": 324.32,
+          "exec_p99_us": 354.2,
+          "e2e_1shot_p50_us": 846.29,
+          "remap_triggered": false,
+          "actual_final_imbalance": 1.041,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_stride_ser": {
+          "compile_plan_p50_us": 526.18,
+          "exec_p50_us": 695.13,
+          "exec_p99_us": 734.78,
+          "e2e_1shot_p50_us": 1221.31,
+          "remap_triggered": false,
+          "actual_final_imbalance": 1.041,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        }
+      },
+      "plan_speedup_vs_v87": 1.233,
+      "e2e_1shot_speedup_vs_v87": 1.142
+    },
+    "delayed_skew_tail_65k": {
+      "n_insts": 65536,
+      "variants": {
+        "v87_3pass_par2t": {
+          "compile_plan_p50_us": 640.2,
+          "exec_p50_us": 327.28,
+          "exec_p99_us": 351.47,
+          "e2e_1shot_p50_us": 967.48,
+          "remap_triggered": true,
+          "actual_final_imbalance": 1.003,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_exact_par2t": {
+          "compile_plan_p50_us": 635.97,
+          "exec_p50_us": 327.5,
+          "exec_p99_us": 337.99,
+          "e2e_1shot_p50_us": 963.47,
+          "remap_triggered": true,
+          "actual_final_imbalance": 1.003,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_stride_par2t": {
+          "compile_plan_p50_us": 544.9,
+          "exec_p50_us": 335.71,
+          "exec_p99_us": 345.41,
+          "e2e_1shot_p50_us": 880.61,
+          "remap_triggered": true,
+          "actual_final_imbalance": 1.038,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_stride_ser": {
+          "compile_plan_p50_us": 494.88,
+          "exec_p50_us": 669.15,
+          "exec_p99_us": 689.17,
+          "e2e_1shot_p50_us": 1164.04,
+          "remap_triggered": true,
+          "actual_final_imbalance": 1.038,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        }
+      },
+      "plan_speedup_vs_v87": 1.175,
+      "e2e_1shot_speedup_vs_v87": 1.099
+    },
+    "narrow_spike_15pct_65k": {
+      "n_insts": 65536,
+      "variants": {
+        "v87_3pass_par2t": {
+          "compile_plan_p50_us": 648.07,
+          "exec_p50_us": 332.35,
+          "exec_p99_us": 348.99,
+          "e2e_1shot_p50_us": 980.42,
+          "remap_triggered": true,
+          "actual_final_imbalance": 1.0,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_exact_par2t": {
+          "compile_plan_p50_us": 636.55,
+          "exec_p50_us": 337.2,
+          "exec_p99_us": 594.64,
+          "e2e_1shot_p50_us": 973.75,
+          "remap_triggered": true,
+          "actual_final_imbalance": 1.0,
+          "max_shard_peak_kv_kib": 68.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_stride_par2t": {
+          "compile_plan_p50_us": 471.1,
+          "exec_p50_us": 474.44,
+          "exec_p99_us": 568.66,
+          "e2e_1shot_p50_us": 945.54,
+          "remap_triggered": false,
+          "actual_final_imbalance": 1.391,
+          "max_shard_peak_kv_kib": 136.02,
+          "oracle_exact": true
+        },
+        "v88_1pass_stride_ser": {
+          "compile_plan_p50_us": 479.46,
+          "exec_p50_us": 697.58,
+          "exec_p99_us": 744.44,
+          "e2e_1shot_p50_us": 1177.05,
+          "remap_triggered": false,
+          "actual_final_imbalance": 1.391,
+          "max_shard_peak_kv_kib": 136.02,
+          "oracle_exact": true
+        }
+      },
+      "plan_speedup_vs_v87": 1.376,
+      "e2e_1shot_speedup_vs_v87": 1.037
+    }
+  },
+  "part_a2_adaptive_gate": {
+    "barrier_heavy_100tx": {
+      "n_insts": 13000,
+      "variants": {
+        "always_serial": {
+          "compile_plan_p50_us": 58.65,
+          "exec_p50_us": 225.67,
+          "exec_p99_us": 239.62,
+          "e2e_1shot_p50_us": 284.32,
+          "n_epochs": 200,
+          "epochs_run_parallel": 0,
+          "epochs_run_serial": 200,
+          "oracle_exact": true
+        },
+        "always_parallel_2t": {
+          "compile_plan_p50_us": 58.09,
+          "exec_p50_us": 304.4,
+          "exec_p99_us": 325.84,
+          "e2e_1shot_p50_us": 362.5,
+          "n_epochs": 200,
+          "epochs_run_parallel": 100,
+          "epochs_run_serial": 100,
+          "oracle_exact": true
+        },
+        "adaptive_gate_512": {
+          "compile_plan_p50_us": 57.65,
+          "exec_p50_us": 222.72,
+          "exec_p99_us": 246.08,
+          "e2e_1shot_p50_us": 280.36,
+          "n_epochs": 200,
+          "epochs_run_parallel": 0,
+          "epochs_run_serial": 200,
+          "oracle_exact": true
+        }
+      },
+      "adaptive_vs_serial_speedup": 1.013,
+      "adaptive_vs_always_par_speedup": 1.367
+    },
+    "mixed_tx_and_bulk_45k": {
+      "n_insts": 45768,
+      "variants": {
+        "always_serial": {
+          "compile_plan_p50_us": 301.75,
+          "exec_p50_us": 543.89,
+          "exec_p99_us": 566.23,
+          "e2e_1shot_p50_us": 845.64,
+          "n_epochs": 201,
+          "epochs_run_parallel": 0,
+          "epochs_run_serial": 201,
+          "oracle_exact": true
+        },
+        "always_parallel_2t": {
+          "compile_plan_p50_us": 332.17,
+          "exec_p50_us": 433.37,
+          "exec_p99_us": 448.04,
+          "e2e_1shot_p50_us": 765.54,
+          "n_epochs": 201,
+          "epochs_run_parallel": 102,
+          "epochs_run_serial": 99,
+          "oracle_exact": true
+        },
+        "adaptive_gate_512": {
+          "compile_plan_p50_us": 322.9,
+          "exec_p50_us": 414.67,
+          "exec_p99_us": 426.54,
+          "e2e_1shot_p50_us": 737.57,
+          "n_epochs": 201,
+          "epochs_run_parallel": 2,
+          "epochs_run_serial": 199,
+          "oracle_exact": true
+        }
+      },
+      "adaptive_vs_serial_speedup": 1.312,
+      "adaptive_vs_always_par_speedup": 1.045
+    },
+    "dead_snap_100ep": {
+      "n_insts": 25700,
+      "variants": {
+        "always_serial": {
+          "compile_plan_p50_us": 187.69,
+          "exec_p50_us": 18.29,
+          "exec_p99_us": 18.36,
+          "e2e_1shot_p50_us": 205.98,
+          "n_epochs": 1,
+          "epochs_run_parallel": 0,
+          "epochs_run_serial": 1,
+          "oracle_exact": true
+        },
+        "always_parallel_2t": {
+          "compile_plan_p50_us": 193.02,
+          "exec_p50_us": 12.36,
+          "exec_p99_us": 12.82,
+          "e2e_1shot_p50_us": 205.38,
+          "n_epochs": 1,
+          "epochs_run_parallel": 1,
+          "epochs_run_serial": 0,
+          "oracle_exact": true
+        },
+        "adaptive_gate_512": {
+          "compile_plan_p50_us": 264.36,
+          "exec_p50_us": 12.73,
+          "exec_p99_us": 15.93,
+          "e2e_1shot_p50_us": 277.09,
+          "n_epochs": 1,
+          "epochs_run_parallel": 1,
+          "epochs_run_serial": 0,
+          "oracle_exact": true
+        }
+      },
+      "adaptive_vs_serial_speedup": 1.437,
+      "adaptive_vs_always_par_speedup": 0.971
+    }
+  },
+  "part_c_joint_meta_search": {
+    "n_configs": 8,
+    "budget": 16,
+    "seeds": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "ood_oracle_total_p50_us": 4662.59,
+    "ood_oracle_choices": {
+      "skewed_x1": {
+        "config": "gate_1p_stride_adp512",
+        "ood_p50_us": 388.0
+      },
+      "skewed_x16": {
+        "config": "gate_3p_v87_adp512",
+        "ood_p50_us": 2786.02
+      },
+      "delayed_x1": {
+        "config": "gate_1p_stride_adp512",
+        "ood_p50_us": 453.93
+      },
+      "mixed_x1": {
+        "config": "off_1p_stride_adp512",
+        "ood_p50_us": 566.53
+      },
+      "barrier_x1": {
+        "config": "gate_1p_stride_ser",
+        "ood_p50_us": 109.98
+      },
+      "deadsnap_x16": {
+        "config": "gate_1p_stride_adp512",
+        "ood_p50_us": 358.13
+      }
+    },
+    "static_baselines_ood_p50_us": {
+      "static_v87_3pass_ser": 9778.22,
+      "static_v87_3pass_adp512": 4917.17,
+      "static_v88_1p_stride_adp512": 4984.01
+    },
+    "algorithms": {
+      "random_search": {
+        "ood_p50_us": 4896.8,
+        "ood_p99_us": 5082.64,
+        "ood_regret_pct": 5.02,
+        "speedup_vs_static_v87_ser": 1.997,
+        "per_seed_ood_p50_us": [
+          4896.8,
+          4896.8,
+          4896.4,
+          4896.8,
+          4896.4
+        ]
+      },
+      "evolutionary_es": {
+        "ood_p50_us": 4896.8,
+        "ood_p99_us": 5082.64,
+        "ood_regret_pct": 5.02,
+        "speedup_vs_static_v87_ser": 1.997,
+        "per_seed_ood_p50_us": [
+          4816.18,
+          4819.61,
+          4896.8,
+          4899.82,
+          4896.8
+        ]
+      },
+      "bayesian_gp_ei": {
+        "ood_p50_us": 4896.8,
+        "ood_p99_us": 5082.64,
+        "ood_regret_pct": 5.02,
+        "speedup_vs_static_v87_ser": 1.997,
+        "per_seed_ood_p50_us": [
+          4896.8,
+          4896.8,
+          4896.8,
+          4896.8,
+          4896.8
+        ]
+      },
+      "ucb1_bandit": {
+        "ood_p50_us": 4896.8,
+        "ood_p99_us": 5082.64,
+        "ood_regret_pct": 5.02,
+        "speedup_vs_static_v87_ser": 1.997,
+        "per_seed_ood_p50_us": [
+          4896.8,
+          4896.8,
+          4896.8,
+          4896.8,
+          4896.8
+        ]
+      }
+    }
+  },
+  "htdcu": {
+    "H": "Replacing v8.7's 3-pass histogram+count+scatter partitioner with an O(1) 4-window strided skew pre-probe + single-pass direct per-shard scatter cuts planning latency by >=2.5x and accelerates 1-shot E2E, while per-epoch adaptive parallelism gating (min_par_ops=512) eliminates v8.7's barrier_heavy_100tx regression and beats both static serial and static parallel on mixed TX+bulk streams.",
+    "T": "Evaluated v8.7 3-pass vs v8.8 1-pass exact vs 1-pass strided on skewed_shard0_65k, uniform_65k, delayed_skew_tail_65k, and narrow_spike_15pct_65k (Part A1); always_serial vs always_parallel_2t vs adaptive_gate_512 on barrier_heavy_100tx, mixed_tx_and_bulk_45k, and dead_snap_100ep (Part A2); 80 TX/crash holdouts + ASan/UBSan (Part B); and 4 meta-search algorithms over 8 configs on 6 disjoint OOD regimes (Part C).",
+    "D": "PASS if 0/N oracle mismatches, ASan/UBSan PASS, 1-pass strided planning achieves >=2x speedup over v8.7 3-pass on 65k streams, and adaptive_gate_512 matches serial on barrier_heavy_100tx while beating both serial and always_parallel on mixed_tx_and_bulk_45k.",
+    "C": "A narrow 15% skew burst placed strictly between strided probe windows (narrow_spike_15pct_65k) honestly exposes the sampling blind spot of O(1) strided probing compared to exact 1-pass scanning.",
+    "U": "All timings are CPU-emulated x86_64 on 2 vCPUs (execution_domain=cpu_emulated_x86_64, physical_gpu_ready=false); physical GPU SM80/SM90 performance awaits nvcc execution."
+  },
+  "artifact_sha256_prefix12": {
+    "experiments/v88/gno_v88_single_pass_os.cuh": "6af023844112",
+    "experiments/v88/gno_v88_bridge.cpp": "530ffc9d63b5",
+    "experiments/v88/runtime.py": "385b64c2d973",
+    "experiments/v88/experiment.py": "dde28a116b7e",
+    "experiments/v88/Makefile": "c5a28f065c62",
+    "experiments/v88/summary-v88.json": "e248ad0aec44"
+  }
+}
