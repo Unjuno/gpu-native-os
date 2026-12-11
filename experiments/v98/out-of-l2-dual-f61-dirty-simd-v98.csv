@@ -1,0 +1,16 @@
+scenario,state_bytes,scrub_policy,tier,auth_bits,ecc_meta_bytes,meta_overhead_pct,scrub_count,traffic_bytes,p50_us,p95_us,speedup_vs_scalar_ref,overhead_vs_t2p_ratio,faults_repaired,uncorrectable_detected,oracle_match,trials
+clean_steady,4194304,s8,T2p_mod2_64_unkeyed,0,16384,0.391,8,46153728,5284.28,6998.40,n/a,1.000,0,0,1,5
+clean_steady,4194304,s8,T2a61_ifma_scalar_dirty,61,16384,0.391,8,46153728,12759.28,13078.24,1.000,2.415,0,0,1,5
+clean_steady,4194304,s8,T2a61_ifma_full_simd,61,16384,0.391,8,46153728,7442.56,7583.33,1.714,1.408,0,0,1,5
+clean_steady,4194304,s8,T2a122_dual_scalar,122,20480,0.488,8,46157824,23684.49,26529.14,1.000,4.482,0,0,1,5
+clean_steady,4194304,s8,T2a122_dual_full_simd,122,20480,0.488,8,46157824,8151.65,8253.53,2.905,1.543,0,0,1,5
+clean_steady,4194304,s1,T2p_mod2_64_unkeyed,0,16384,0.391,64,281034752,19199.08,20426.35,n/a,1.000,0,0,1,5
+clean_steady,4194304,s1,T2a61_ifma_scalar_dirty,61,16384,0.391,64,281034752,35326.88,35727.64,1.000,1.840,0,0,1,5
+clean_steady,4194304,s1,T2a61_ifma_full_simd,61,16384,0.391,64,281034752,29753.89,29811.47,1.187,1.550,0,0,1,5
+clean_steady,4194304,s1,T2a122_dual_scalar,122,20480,0.488,64,281038848,89112.77,90871.00,1.000,4.642,0,0,1,5
+clean_steady,4194304,s1,T2a122_dual_full_simd,122,20480,0.488,64,281038848,31905.22,32236.29,2.793,1.662,0,0,1,5
+clean_steady,4194304,adaptive_S8_S1,T2a122_dual_adaptive_S8_S1,122,20480,0.488,8,46157824,8176.78,10087.52,2.897,1.547,0,0,1,5
+boundary_fault_storm,4194304,s1,T2a122_dual_scalar,122,20480,0.488,64,281038848,88916.14,91765.23,1.000,4.631,8,0,1,5
+boundary_fault_storm,4194304,s1,T2a122_dual_full_simd,122,20480,0.488,64,281038848,31882.37,33846.23,2.789,1.661,8,0,1,5
+boundary_fault_storm,4194304,s8,T2a122_dual_full_simd,122,20480,0.488,8,46157824,7883.66,8239.38,11.279,0.411,1,7,0,5
+boundary_fault_storm,4194304,adaptive_S8_S1,T2a122_dual_adaptive_S8_S1,122,20480,0.488,19,92295168,12840.48,15303.32,6.925,0.669,8,0,1,5
