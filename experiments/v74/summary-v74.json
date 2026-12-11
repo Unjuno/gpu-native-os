@@ -1,0 +1,117 @@
+{
+  "version": "v7.4-GNO-C11-JIT-PERSISTENT-74",
+  "timestamp_utc": "2026-12-08T02:55:02Z",
+  "execution_domain": "cpu_emulated_x86_64",
+  "physical_gpu_ready": false,
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "cpu_cores": 2
+  },
+  "compiler_comparison": {
+    "total_flat_instructions": 294916,
+    "dag_nodes": 8,
+    "detected_loops": 2,
+    "affine_compression_ratio": 2048.0,
+    "v73_python_compile_us": 144567.84,
+    "v74_c11_kmp_compile_us": 893.09,
+    "compile_speedup_vs_v73_python": 161.87,
+    "large_period_1024_detected": true
+  },
+  "verification": {
+    "total_oracle_checks": 160,
+    "total_oracle_mismatches": 0,
+    "holdout_checks": 40,
+    "holdout_mismatches": 0
+  },
+  "variants": {
+    "c11_scalar_flat_vm": {
+      "compile_median_us": 0.0,
+      "exec_median_us": 1333.94,
+      "e2e_median_us": 1333.94,
+      "e2e_iqr_us": 25.72,
+      "os_median_us": 0.0,
+      "affine_median_us": 0.0,
+      "bridge_median_us": 0.0,
+      "logical_m_ops_per_sec": 221.09,
+      "speedup_vs_c11_scalar": 1.0
+    },
+    "gno_v74_jit_cold_1w": {
+      "compile_median_us": 859.33,
+      "exec_median_us": 495.85,
+      "e2e_median_us": 1351.68,
+      "e2e_iqr_us": 36.82,
+      "os_median_us": 483.64,
+      "affine_median_us": 10.64,
+      "bridge_median_us": 0.66,
+      "logical_m_ops_per_sec": 218.18,
+      "speedup_vs_c11_scalar": 0.99
+    },
+    "gno_v74_jit_cold_2w": {
+      "compile_median_us": 893.09,
+      "exec_median_us": 515.57,
+      "e2e_median_us": 1417.78,
+      "e2e_iqr_us": 42.59,
+      "os_median_us": 504.42,
+      "affine_median_us": 10.53,
+      "bridge_median_us": 0.78,
+      "logical_m_ops_per_sec": 208.01,
+      "speedup_vs_c11_scalar": 0.94
+    },
+    "gno_v74_jit_warm_1w": {
+      "compile_median_us": 0.0,
+      "exec_median_us": 484.23,
+      "e2e_median_us": 484.23,
+      "e2e_iqr_us": 18.2,
+      "os_median_us": 471.23,
+      "affine_median_us": 9.92,
+      "bridge_median_us": 0.64,
+      "logical_m_ops_per_sec": 609.04,
+      "speedup_vs_c11_scalar": 2.75
+    },
+    "gno_v74_jit_warm_2w": {
+      "compile_median_us": 0.0,
+      "exec_median_us": 492.79,
+      "e2e_median_us": 492.79,
+      "e2e_iqr_us": 24.37,
+      "os_median_us": 481.3,
+      "affine_median_us": 9.7,
+      "bridge_median_us": 0.76,
+      "logical_m_ops_per_sec": 598.46,
+      "speedup_vs_c11_scalar": 2.71
+    }
+  },
+  "phase_scaling": {
+    "P=2": {
+      "total_insts": 147460,
+      "scalar_flat_us": 691.64,
+      "v74_cold_2w_us": 730.04,
+      "v74_warm_2w_us": 272.24,
+      "warm_us_per_phase": 136.12,
+      "cold_speedup_vs_c11_scalar": 0.95,
+      "warm_speedup_vs_c11_scalar": 2.54
+    },
+    "P=4": {
+      "total_insts": 294920,
+      "scalar_flat_us": 1348.17,
+      "v74_cold_2w_us": 1929.32,
+      "v74_warm_2w_us": 485.18,
+      "warm_us_per_phase": 121.29,
+      "cold_speedup_vs_c11_scalar": 0.7,
+      "warm_speedup_vs_c11_scalar": 2.78
+    },
+    "P=8": {
+      "total_insts": 589840,
+      "scalar_flat_us": 2597.49,
+      "v74_cold_2w_us": 2800.97,
+      "v74_warm_2w_us": 1025.24,
+      "warm_us_per_phase": 128.15,
+      "cold_speedup_vs_c11_scalar": 0.93,
+      "warm_speedup_vs_c11_scalar": 2.53
+    }
+  },
+  "artifacts_sha256": {
+    "v74_jit_kernel.c": "a3ed81486e74",
+    "measurements-v74.csv": "b3bd3fe7e45f"
+  }
+}

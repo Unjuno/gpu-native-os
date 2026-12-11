@@ -1,0 +1,97 @@
+{
+  "version": "v7.9-GNO-META-SEARCH-COMPILER-79",
+  "timestamp_utc": "2026-12-08T21:06:19Z",
+  "execution_domain": "cpu_emulated_x86_64",
+  "physical_gpu_ready": false,
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "cpu_cores": 2
+  },
+  "verification": {
+    "total_oracle_checks": 360,
+    "total_oracle_mismatches": 0
+  },
+  "oracle_lower_bounds": {
+    "train_oracle_sum_p50_us": 1951.17,
+    "holdout_oracle_sum_p50_us": 2479.77
+  },
+  "static_baselines_holdout": {
+    "c11_scalar_flat": {
+      "holdout_sum_p50_us": 3902.74,
+      "holdout_sum_p99_us": 5310.95,
+      "regret_pct_vs_oracle": 57.38
+    },
+    "v77_super_1w": {
+      "holdout_sum_p50_us": 2993.79,
+      "holdout_sum_p99_us": 3704.78,
+      "regret_pct_vs_oracle": 20.73
+    },
+    "v77_super_2w": {
+      "holdout_sum_p50_us": 3908.42,
+      "holdout_sum_p99_us": 6238.45,
+      "regret_pct_vs_oracle": 57.61
+    },
+    "v78_alg_os_1w": {
+      "holdout_sum_p50_us": 3624.18,
+      "holdout_sum_p99_us": 5446.54,
+      "regret_pct_vs_oracle": 46.15
+    },
+    "v78_alg_os_2w": {
+      "holdout_sum_p50_us": 5239.31,
+      "holdout_sum_p99_us": 6481.61,
+      "regret_pct_vs_oracle": 111.28
+    }
+  },
+  "search_algorithms_comparison": {
+    "random_search": {
+      "budget": 24,
+      "train_mean_p50_us": 1986.18,
+      "train_regret_pct": 1.79,
+      "holdout_mean_p50_us": 2957.84,
+      "holdout_mean_p99_us": 3715.47,
+      "holdout_regret_pct": 19.28,
+      "best_policy_holdout_choices": {
+        "cold_non_periodic_sparse": "c11_scalar_flat",
+        "warm_hot_tx_multiloop": "v78_alg_os_1w",
+        "massive_sparse_2core": "v77_super_2w",
+        "warm_mixed_skew_medium": "v78_alg_os_1w"
+      },
+      "best_policy_vector": [0.487, 0.898, 0.648, 0.107, 0.773, 0.499]
+    },
+    "evolutionary_es": {
+      "budget": 24,
+      "train_mean_p50_us": 1951.17,
+      "train_regret_pct": 0.0,
+      "holdout_mean_p50_us": 2735.11,
+      "holdout_mean_p99_us": 3453.79,
+      "holdout_regret_pct": 10.3,
+      "best_policy_holdout_choices": {
+        "cold_non_periodic_sparse": "c11_scalar_flat",
+        "warm_hot_tx_multiloop": "v77_super_1w",
+        "massive_sparse_2core": "v77_super_1w",
+        "warm_mixed_skew_medium": "v78_alg_os_1w"
+      },
+      "best_policy_vector": [0.337, 0.72, 1.0, 0.549, 0.839, 0.94]
+    },
+    "bayesian_gp_ei": {
+      "budget": 24,
+      "train_mean_p50_us": 1951.17,
+      "train_regret_pct": 0.0,
+      "holdout_mean_p50_us": 2727.93,
+      "holdout_mean_p99_us": 3444.47,
+      "holdout_regret_pct": 10.01,
+      "best_policy_holdout_choices": {
+        "cold_non_periodic_sparse": "c11_scalar_flat",
+        "warm_hot_tx_multiloop": "v78_alg_os_1w",
+        "massive_sparse_2core": "v77_super_1w",
+        "warm_mixed_skew_medium": "v78_alg_os_1w"
+      },
+      "best_policy_vector": [0.354, 0.01, 0.581, 0.044, 1.0, 0.171]
+    }
+  },
+  "artifacts_sha256": {
+    "meta_search.py": "fe40180016d9",
+    "measurements-v79.csv": "312833fb4a32"
+  }
+}

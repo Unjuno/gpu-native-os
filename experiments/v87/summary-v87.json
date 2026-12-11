@@ -1,0 +1,403 @@
+{
+  "experiment_id": "GNO-V87-SKEW-AWARE-SHARD-PARALLEL-OS",
+  "timestamp_utc": "2026-12-09T23:22:16Z",
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "python": "3.11.2",
+    "cpu_cores": 2,
+    "execution_domain": "cpu_emulated_x86_64",
+    "physical_gpu_ready": false,
+    "notes": "NO_NVCC, NO_Z3; 2-vCPU container; physical SM80/SM90 measurements require NVIDIA GPU via `make sm80` / `make sm90`."
+  },
+  "verification": {
+    "total_oracle_checks": 178,
+    "total_oracle_mismatches": 0,
+    "tx_holdout_checks": 80,
+    "tx_holdout_mismatches": 0,
+    "asan_tx_pass": true,
+    "asan_skew_pass": true,
+    "asan_ubsan_pass": true
+  },
+  "part_a1_skew_and_parallel": {
+    "skewed_shard0_65k": {
+      "n_insts": 65536,
+      "variants": {
+        "static_serial": {
+          "compile_plan_p50_us": 820.25,
+          "exec_p50_us": 741.76,
+          "exec_p95_us": 761.49,
+          "exec_p99_us": 761.49,
+          "e2e_1shot_p50_us": 1562.01,
+          "static_imbalance": 3.599,
+          "final_imbalance": 3.599,
+          "remap_triggered": false,
+          "max_shard_peak_kv_kib": 272.02,
+          "total_final_kv_kib": 323.06,
+          "n_epochs": 1,
+          "n_threads_used": 1,
+          "oracle_exact": true
+        },
+        "static_parallel_2t": {
+          "compile_plan_p50_us": 821.24,
+          "exec_p50_us": 677.43,
+          "exec_p95_us": 699.4,
+          "exec_p99_us": 699.4,
+          "e2e_1shot_p50_us": 1498.67,
+          "static_imbalance": 3.599,
+          "final_imbalance": 3.599,
+          "remap_triggered": false,
+          "max_shard_peak_kv_kib": 272.02,
+          "total_final_kv_kib": 323.06,
+          "n_epochs": 1,
+          "n_threads_used": 2,
+          "oracle_exact": true
+        },
+        "lpt64_serial": {
+          "compile_plan_p50_us": 823.33,
+          "exec_p50_us": 720.12,
+          "exec_p95_us": 747.45,
+          "exec_p99_us": 747.45,
+          "e2e_1shot_p50_us": 1543.45,
+          "static_imbalance": 3.599,
+          "final_imbalance": 1.0,
+          "remap_triggered": true,
+          "max_shard_peak_kv_kib": 68.02,
+          "total_final_kv_kib": 272.06,
+          "n_epochs": 1,
+          "n_threads_used": 1,
+          "oracle_exact": true
+        },
+        "lpt64_parallel_2t": {
+          "compile_plan_p50_us": 831.24,
+          "exec_p50_us": 333.82,
+          "exec_p95_us": 337.64,
+          "exec_p99_us": 337.64,
+          "e2e_1shot_p50_us": 1165.06,
+          "static_imbalance": 3.599,
+          "final_imbalance": 1.0,
+          "remap_triggered": true,
+          "max_shard_peak_kv_kib": 68.02,
+          "total_final_kv_kib": 272.06,
+          "n_epochs": 1,
+          "n_threads_used": 2,
+          "oracle_exact": true
+        }
+      },
+      "lpt_par_vs_static_serial_speedup": 2.222,
+      "lpt_par_vs_static_par_speedup": 2.029
+    },
+    "uniform_65k": {
+      "n_insts": 65536,
+      "variants": {
+        "static_serial": {
+          "compile_plan_p50_us": 810.84,
+          "exec_p50_us": 730.13,
+          "exec_p95_us": 760.12,
+          "exec_p99_us": 760.12,
+          "e2e_1shot_p50_us": 1540.97,
+          "static_imbalance": 1.014,
+          "final_imbalance": 1.014,
+          "remap_triggered": false,
+          "max_shard_peak_kv_kib": 68.02,
+          "total_final_kv_kib": 272.06,
+          "n_epochs": 1,
+          "n_threads_used": 1,
+          "oracle_exact": true
+        },
+        "static_parallel_2t": {
+          "compile_plan_p50_us": 810.07,
+          "exec_p50_us": 342.4,
+          "exec_p95_us": 360.21,
+          "exec_p99_us": 360.21,
+          "e2e_1shot_p50_us": 1152.48,
+          "static_imbalance": 1.014,
+          "final_imbalance": 1.014,
+          "remap_triggered": false,
+          "max_shard_peak_kv_kib": 68.02,
+          "total_final_kv_kib": 272.06,
+          "n_epochs": 1,
+          "n_threads_used": 2,
+          "oracle_exact": true
+        },
+        "lpt64_serial": {
+          "compile_plan_p50_us": 802.3,
+          "exec_p50_us": 731.2,
+          "exec_p95_us": 749.54,
+          "exec_p99_us": 749.54,
+          "e2e_1shot_p50_us": 1533.5,
+          "static_imbalance": 1.014,
+          "final_imbalance": 1.014,
+          "remap_triggered": false,
+          "max_shard_peak_kv_kib": 68.02,
+          "total_final_kv_kib": 272.06,
+          "n_epochs": 1,
+          "n_threads_used": 1,
+          "oracle_exact": true
+        },
+        "lpt64_parallel_2t": {
+          "compile_plan_p50_us": 807.94,
+          "exec_p50_us": 349.25,
+          "exec_p95_us": 372.53,
+          "exec_p99_us": 372.53,
+          "e2e_1shot_p50_us": 1157.19,
+          "static_imbalance": 1.014,
+          "final_imbalance": 1.014,
+          "remap_triggered": false,
+          "max_shard_peak_kv_kib": 68.02,
+          "total_final_kv_kib": 272.06,
+          "n_epochs": 1,
+          "n_threads_used": 2,
+          "oracle_exact": true
+        }
+      },
+      "lpt_par_vs_static_serial_speedup": 2.091,
+      "lpt_par_vs_static_par_speedup": 0.98
+    },
+    "small_stream_2k": {
+      "n_insts": 2048,
+      "variants": {
+        "static_serial": {
+          "compile_plan_p50_us": 14.09,
+          "exec_p50_us": 19.15,
+          "exec_p95_us": 19.71,
+          "exec_p99_us": 19.71,
+          "e2e_1shot_p50_us": 33.23,
+          "static_imbalance": 1.031,
+          "final_imbalance": 1.031,
+          "remap_triggered": false,
+          "max_shard_peak_kv_kib": 8.52,
+          "total_final_kv_kib": 34.06,
+          "n_epochs": 1,
+          "n_threads_used": 1,
+          "oracle_exact": true
+        },
+        "static_parallel_2t": {
+          "compile_plan_p50_us": 13.5,
+          "exec_p50_us": 11.41,
+          "exec_p95_us": 11.84,
+          "exec_p99_us": 11.84,
+          "e2e_1shot_p50_us": 24.91,
+          "static_imbalance": 1.031,
+          "final_imbalance": 1.031,
+          "remap_triggered": false,
+          "max_shard_peak_kv_kib": 8.52,
+          "total_final_kv_kib": 34.06,
+          "n_epochs": 1,
+          "n_threads_used": 2,
+          "oracle_exact": true
+        },
+        "lpt64_serial": {
+          "compile_plan_p50_us": 13.22,
+          "exec_p50_us": 19.54,
+          "exec_p95_us": 20.94,
+          "exec_p99_us": 20.94,
+          "e2e_1shot_p50_us": 32.76,
+          "static_imbalance": 1.031,
+          "final_imbalance": 1.031,
+          "remap_triggered": false,
+          "max_shard_peak_kv_kib": 8.52,
+          "total_final_kv_kib": 34.06,
+          "n_epochs": 1,
+          "n_threads_used": 1,
+          "oracle_exact": true
+        },
+        "lpt64_parallel_2t": {
+          "compile_plan_p50_us": 13.33,
+          "exec_p50_us": 9.84,
+          "exec_p95_us": 10.2,
+          "exec_p99_us": 10.2,
+          "e2e_1shot_p50_us": 23.17,
+          "static_imbalance": 1.031,
+          "final_imbalance": 1.031,
+          "remap_triggered": false,
+          "max_shard_peak_kv_kib": 8.52,
+          "total_final_kv_kib": 34.06,
+          "n_epochs": 1,
+          "n_threads_used": 2,
+          "oracle_exact": true
+        }
+      },
+      "lpt_par_vs_static_serial_speedup": 1.946,
+      "lpt_par_vs_static_par_speedup": 1.16
+    }
+  },
+  "part_a2_barrier_vs_elision": {
+    "barrier_heavy_100tx": {
+      "n_insts": 13000,
+      "variants": {
+        "coal_off_serial": {
+          "compile_plan_p50_us": 88.84,
+          "exec_p50_us": 239.01,
+          "exec_p99_us": 249.12,
+          "n_epochs": 200,
+          "snapshots_elided": 0,
+          "op_reduction_pct": 0.0,
+          "oracle_exact": true
+        },
+        "coal_off_parallel_2t": {
+          "compile_plan_p50_us": 87.0,
+          "exec_p50_us": 353.96,
+          "exec_p99_us": 371.99,
+          "n_epochs": 200,
+          "snapshots_elided": 0,
+          "op_reduction_pct": 0.0,
+          "oracle_exact": true
+        },
+        "checkpoint_gate_parallel_2t": {
+          "compile_plan_p50_us": 89.1,
+          "exec_p50_us": 342.19,
+          "exec_p99_us": 358.87,
+          "n_epochs": 200,
+          "snapshots_elided": 0,
+          "op_reduction_pct": 0.0,
+          "oracle_exact": true
+        }
+      }
+    },
+    "dead_snap_100ep": {
+      "n_insts": 25700,
+      "variants": {
+        "coal_off_serial": {
+          "compile_plan_p50_us": 195.17,
+          "exec_p50_us": 306.0,
+          "exec_p99_us": 315.48,
+          "n_epochs": 100,
+          "snapshots_elided": 0,
+          "op_reduction_pct": 0.0,
+          "oracle_exact": true
+        },
+        "coal_off_parallel_2t": {
+          "compile_plan_p50_us": 208.47,
+          "exec_p50_us": 278.72,
+          "exec_p99_us": 290.89,
+          "n_epochs": 100,
+          "snapshots_elided": 0,
+          "op_reduction_pct": 0.0,
+          "oracle_exact": true
+        },
+        "checkpoint_gate_parallel_2t": {
+          "compile_plan_p50_us": 218.03,
+          "exec_p50_us": 10.24,
+          "exec_p99_us": 10.67,
+          "n_epochs": 1,
+          "snapshots_elided": 100,
+          "op_reduction_pct": 92.0,
+          "oracle_exact": true
+        }
+      }
+    }
+  },
+  "part_c_joint_meta_search": {
+    "n_configs": 8,
+    "budget": 16,
+    "seeds": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "ood_oracle_total_p50_us": 6367.26,
+    "ood_oracle_choices": {
+      "skewed_x1": {
+        "config": "off_lpt64_par2t",
+        "ood_p50_us": 447.7
+      },
+      "skewed_x16": {
+        "config": "off_lpt64_par2t",
+        "ood_p50_us": 2744.41
+      },
+      "uniform_x16": {
+        "config": "off_lpt64_par2t",
+        "ood_p50_us": 2679.63
+      },
+      "small_x1": {
+        "config": "gate_lpt64_ser",
+        "ood_p50_us": 17.79
+      },
+      "barrier_x1": {
+        "config": "gate_lpt64_ser",
+        "ood_p50_us": 125.67
+      },
+      "deadsnap_x16": {
+        "config": "gate_lpt64_par2t",
+        "ood_p50_us": 352.06
+      }
+    },
+    "static_baselines_ood_p50_us": {
+      "static_off_static_ser": 14502.31,
+      "static_gate_static_par2t": 9551.84,
+      "static_gate_lpt64_par2t": 6822.21
+    },
+    "algorithms": {
+      "random_search": {
+        "ood_p50_us": 6385.0,
+        "ood_p99_us": 6790.32,
+        "ood_regret_pct": 0.28,
+        "speedup_vs_static_off_ser": 2.271,
+        "per_seed_ood_p50_us": [
+          6385.0,
+          6385.0,
+          6385.0,
+          6385.0,
+          6385.0
+        ]
+      },
+      "evolutionary_es": {
+        "ood_p50_us": 6385.0,
+        "ood_p99_us": 6790.32,
+        "ood_regret_pct": 0.28,
+        "speedup_vs_static_off_ser": 2.271,
+        "per_seed_ood_p50_us": [
+          6385.0,
+          6385.9,
+          6385.0,
+          6563.29,
+          6375.61
+        ]
+      },
+      "bayesian_gp_ei": {
+        "ood_p50_us": 6385.0,
+        "ood_p99_us": 6790.32,
+        "ood_regret_pct": 0.28,
+        "speedup_vs_static_off_ser": 2.271,
+        "per_seed_ood_p50_us": [
+          6385.0,
+          6385.0,
+          6385.0,
+          6385.0,
+          6385.0
+        ]
+      },
+      "ucb1_bandit": {
+        "ood_p50_us": 6385.0,
+        "ood_p99_us": 6790.32,
+        "ood_regret_pct": 0.28,
+        "speedup_vs_static_off_ser": 2.271,
+        "per_seed_ood_p50_us": [
+          6385.0,
+          6385.0,
+          6385.0,
+          6385.0,
+          6385.0
+        ]
+      }
+    }
+  },
+  "htdcu": {
+    "H": "64-virtual-bucket LPT bin-packing (64-byte L1 table) + pre-partitioned per-shard epoch queues eliminates adversarial shard-0 key skew (imbalance ~3.6x -> ~1.0x) and unlocks real multi-core shard-parallel speedup on 2 vCPUs while preserving 0/N bit-exactness across TX/crash/bridge ops.",
+    "T": "Evaluated static vs LPT-64 x serial vs 2-thread persistent spin-worker across skewed_shard0_65k, uniform_65k, and small_stream_2k (Part A1); barrier_heavy_100tx vs dead_snap_100ep (Part A2); 80 adversarial 18-op TX/crash holdouts + ASan/UBSan (Part B); and 4 meta-search algorithms over 8 configs on 6 disjoint OOD regimes (Part C).",
+    "D": "PASS if 0/N oracle mismatches, ASan/UBSan PASS, skewed_shard0_65k imbalance drops from >3.0x to <1.15x with hot-shard peak RAM reduction >=2x, and lpt64_parallel_2t achieves real speedup on skewed_shard0_65k and uniform_65k.",
+    "C": "Small streams (small_stream_2k) and barrier-heavy 100-TX streams exhibit honest thread-sync overhead when parallelized unconditionally; both negative controls are measured and reported.",
+    "U": "All timings are CPU-emulated x86_64 on 2 vCPUs (execution_domain=cpu_emulated_x86_64, physical_gpu_ready=false); spin-worker synchronization jitter affects microsecond P99 tails."
+  },
+  "artifact_sha256_prefix12": {
+    "experiments/v87/gno_v87_skew_parallel_os.cuh": "611cc50a8187",
+    "experiments/v87/gno_v87_bridge.cpp": "c174d8377d1a",
+    "experiments/v87/runtime.py": "b0a6bd832ef3",
+    "experiments/v87/experiment.py": "c100cdc08936",
+    "experiments/v87/Makefile": "0dc8b4a604be",
+    "experiments/v87/summary-v87.json": "b73d15f610b4"
+  }
+}

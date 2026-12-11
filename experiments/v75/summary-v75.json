@@ -1,0 +1,74 @@
+{
+  "version": "v7.5-GNO-SUBMS-SIMD-JIT-75",
+  "timestamp_utc": "2026-12-08T04:09:50Z",
+  "execution_domain": "cpu_emulated_x86_64",
+  "physical_gpu_ready": false,
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "cpu_cores": 2
+  },
+  "compiler_breakthrough": {
+    "total_flat_instructions": 294916,
+    "memcmp_verified_loops": 2,
+    "fallback_dirty_padding_verified": true,
+    "v74_kmp_compile_us": 3015.21,
+    "v75_simd_compile_us": 765.81,
+    "compile_speedup_vs_v74_kmp": 3.94,
+    "non_periodic_v74_kmp_compile_us": 367.29,
+    "non_periodic_v75_simd_compile_us": 175.21,
+    "non_periodic_compile_speedup": 2.1
+  },
+  "verification": {
+    "total_oracle_checks": 136,
+    "total_oracle_mismatches": 0,
+    "holdout_checks": 41,
+    "holdout_mismatches": 0
+  },
+  "variants": {
+    "c11_scalar_flat_vm": {
+      "compile_median_us": 0.0,
+      "exec_median_us": 4578.38,
+      "e2e_median_us": 4578.38,
+      "e2e_iqr_us": 3009.04,
+      "logical_m_ops_per_sec": 64.41,
+      "speedup_vs_c11_scalar": 1.0
+    },
+    "v74_kmp_jit_cold_1w": {
+      "compile_median_us": 3015.21,
+      "exec_median_us": 497.37,
+      "e2e_median_us": 5548.92,
+      "e2e_iqr_us": 2086.49,
+      "logical_m_ops_per_sec": 53.15,
+      "speedup_vs_c11_scalar": 0.83
+    },
+    "v75_simd_jit_cold_1w": {
+      "compile_median_us": 765.81,
+      "exec_median_us": 467.01,
+      "e2e_median_us": 3200.56,
+      "e2e_iqr_us": 3801.11,
+      "logical_m_ops_per_sec": 92.15,
+      "speedup_vs_c11_scalar": 1.43
+    },
+    "v75_simd_jit_cold_2w": {
+      "compile_median_us": 916.5,
+      "exec_median_us": 3137.67,
+      "e2e_median_us": 6355.76,
+      "e2e_iqr_us": 4540.03,
+      "logical_m_ops_per_sec": 46.4,
+      "speedup_vs_c11_scalar": 0.72
+    },
+    "v75_simd_jit_warm_1w": {
+      "compile_median_us": 0.0,
+      "exec_median_us": 442.33,
+      "e2e_median_us": 442.33,
+      "e2e_iqr_us": 72.71,
+      "logical_m_ops_per_sec": 666.74,
+      "speedup_vs_c11_scalar": 10.35
+    }
+  },
+  "artifacts_sha256": {
+    "v75_simd_jit.c": "fcf991640fc6",
+    "measurements-v75.csv": "e663070d24f5"
+  }
+}

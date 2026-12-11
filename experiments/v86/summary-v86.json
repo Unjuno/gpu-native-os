@@ -1,0 +1,465 @@
+{
+  "experiment_id": "GNO-V86-GATED-COALESCER-BIDIR-SLAB-OS",
+  "timestamp_utc": "2026-12-09T22:39:04Z",
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "python": "3.11.2",
+    "execution_domain": "cpu_emulated_x86_64",
+    "physical_gpu_ready": false,
+    "notes": "NO_NVCC, NO_Z3; physical SM80/SM90 measurements require NVIDIA GPU via `make sm80` / `make sm90`."
+  },
+  "verification": {
+    "total_oracle_checks": 248,
+    "total_oracle_mismatches": 0,
+    "tx_holdout_checks": 80,
+    "tx_holdout_mismatches": 0,
+    "asan_tx_pass": true,
+    "asan_bidir_pass": true,
+    "asan_ubsan_pass": true
+  },
+  "part_a1_gated_coalescer": {
+    "churn_24ep": {
+      "n_insts": 64865,
+      "modes": {
+        "off": {
+          "compile_p50_us": 0.0,
+          "compile_p99_us": 0.0,
+          "exec_p50_us": 808.04,
+          "exec_p95_us": 857.05,
+          "exec_p99_us": 857.05,
+          "e2e_1shot_p50_us": 808.04,
+          "op_reduction_pct": 0.0,
+          "snapshots_elided": 0,
+          "aborted_cold": false,
+          "probe_hits": 0,
+          "probe_samples": 0,
+          "oracle_exact": true
+        },
+        "full": {
+          "compile_p50_us": 916.32,
+          "compile_p99_us": 952.84,
+          "exec_p50_us": 209.32,
+          "exec_p95_us": 225.08,
+          "exec_p99_us": 225.08,
+          "e2e_1shot_p50_us": 1125.63,
+          "op_reduction_pct": 56.85,
+          "snapshots_elided": 25,
+          "aborted_cold": false,
+          "probe_hits": 0,
+          "probe_samples": 0,
+          "oracle_exact": true
+        },
+        "prefix_abort": {
+          "compile_p50_us": 168.79,
+          "compile_p99_us": 206.36,
+          "exec_p50_us": 803.15,
+          "exec_p95_us": 821.61,
+          "exec_p99_us": 821.61,
+          "e2e_1shot_p50_us": 971.94,
+          "op_reduction_pct": 0.0,
+          "snapshots_elided": 0,
+          "aborted_cold": true,
+          "probe_hits": 0,
+          "probe_samples": 512,
+          "oracle_exact": true
+        },
+        "checkpoint_gate": {
+          "compile_p50_us": 949.84,
+          "compile_p99_us": 1027.96,
+          "exec_p50_us": 224.76,
+          "exec_p95_us": 340.48,
+          "exec_p99_us": 340.48,
+          "e2e_1shot_p50_us": 1174.6,
+          "op_reduction_pct": 56.85,
+          "snapshots_elided": 25,
+          "aborted_cold": false,
+          "probe_hits": 25,
+          "probe_samples": 25,
+          "oracle_exact": true
+        }
+      },
+      "gate_vs_off_1shot_speedup": 0.688,
+      "gate_vs_full_1shot_speedup": 0.958
+    },
+    "zipf_hot_65k": {
+      "n_insts": 65536,
+      "modes": {
+        "off": {
+          "compile_p50_us": 0.0,
+          "compile_p99_us": 0.0,
+          "exec_p50_us": 1010.59,
+          "exec_p95_us": 1104.68,
+          "exec_p99_us": 1104.68,
+          "e2e_1shot_p50_us": 1010.59,
+          "op_reduction_pct": 0.0,
+          "snapshots_elided": 0,
+          "aborted_cold": false,
+          "probe_hits": 0,
+          "probe_samples": 0,
+          "oracle_exact": true
+        },
+        "full": {
+          "compile_p50_us": 909.93,
+          "compile_p99_us": 951.32,
+          "exec_p50_us": 85.28,
+          "exec_p95_us": 93.52,
+          "exec_p99_us": 93.52,
+          "e2e_1shot_p50_us": 995.21,
+          "op_reduction_pct": 88.92,
+          "snapshots_elided": 0,
+          "aborted_cold": false,
+          "probe_hits": 0,
+          "probe_samples": 0,
+          "oracle_exact": true
+        },
+        "prefix_abort": {
+          "compile_p50_us": 908.15,
+          "compile_p99_us": 967.22,
+          "exec_p50_us": 82.57,
+          "exec_p95_us": 92.29,
+          "exec_p99_us": 92.29,
+          "e2e_1shot_p50_us": 990.72,
+          "op_reduction_pct": 88.92,
+          "snapshots_elided": 0,
+          "aborted_cold": false,
+          "probe_hits": 171,
+          "probe_samples": 512,
+          "oracle_exact": true
+        },
+        "checkpoint_gate": {
+          "compile_p50_us": 895.3,
+          "compile_p99_us": 912.96,
+          "exec_p50_us": 80.73,
+          "exec_p95_us": 93.31,
+          "exec_p99_us": 93.31,
+          "e2e_1shot_p50_us": 976.02,
+          "op_reduction_pct": 88.92,
+          "snapshots_elided": 0,
+          "aborted_cold": false,
+          "probe_hits": 66,
+          "probe_samples": 243,
+          "oracle_exact": true
+        }
+      },
+      "gate_vs_off_1shot_speedup": 1.035,
+      "gate_vs_full_1shot_speedup": 1.02
+    },
+    "cold_unique_32k": {
+      "n_insts": 53250,
+      "modes": {
+        "off": {
+          "compile_p50_us": 0.0,
+          "compile_p99_us": 0.0,
+          "exec_p50_us": 564.88,
+          "exec_p95_us": 649.09,
+          "exec_p99_us": 649.09,
+          "e2e_1shot_p50_us": 564.88,
+          "op_reduction_pct": 0.0,
+          "snapshots_elided": 0,
+          "aborted_cold": false,
+          "probe_hits": 0,
+          "probe_samples": 0,
+          "oracle_exact": true
+        },
+        "full": {
+          "compile_p50_us": 1375.12,
+          "compile_p99_us": 1400.56,
+          "exec_p50_us": 903.97,
+          "exec_p95_us": 1202.26,
+          "exec_p99_us": 1202.26,
+          "e2e_1shot_p50_us": 2279.09,
+          "op_reduction_pct": 0.0,
+          "snapshots_elided": 0,
+          "aborted_cold": false,
+          "probe_hits": 0,
+          "probe_samples": 0,
+          "oracle_exact": true
+        },
+        "prefix_abort": {
+          "compile_p50_us": 128.3,
+          "compile_p99_us": 144.47,
+          "exec_p50_us": 556.45,
+          "exec_p95_us": 581.43,
+          "exec_p99_us": 581.43,
+          "e2e_1shot_p50_us": 684.75,
+          "op_reduction_pct": 0.0,
+          "snapshots_elided": 0,
+          "aborted_cold": true,
+          "probe_hits": 0,
+          "probe_samples": 512,
+          "oracle_exact": true
+        },
+        "checkpoint_gate": {
+          "compile_p50_us": 77.88,
+          "compile_p99_us": 100.74,
+          "exec_p50_us": 555.4,
+          "exec_p95_us": 565.48,
+          "exec_p99_us": 565.48,
+          "e2e_1shot_p50_us": 633.28,
+          "op_reduction_pct": 0.0,
+          "snapshots_elided": 0,
+          "aborted_cold": true,
+          "probe_hits": 0,
+          "probe_samples": 192,
+          "oracle_exact": true
+        }
+      },
+      "gate_vs_off_1shot_speedup": 0.892,
+      "gate_vs_full_1shot_speedup": 3.599
+    },
+    "delayed_hot_32k": {
+      "n_insts": 32768,
+      "modes": {
+        "off": {
+          "compile_p50_us": 0.0,
+          "compile_p99_us": 0.0,
+          "exec_p50_us": 377.87,
+          "exec_p95_us": 384.35,
+          "exec_p99_us": 384.35,
+          "e2e_1shot_p50_us": 377.87,
+          "op_reduction_pct": 0.0,
+          "snapshots_elided": 0,
+          "aborted_cold": false,
+          "probe_hits": 0,
+          "probe_samples": 0,
+          "oracle_exact": true
+        },
+        "full": {
+          "compile_p50_us": 235.63,
+          "compile_p99_us": 257.89,
+          "exec_p50_us": 53.29,
+          "exec_p95_us": 62.91,
+          "exec_p99_us": 62.91,
+          "e2e_1shot_p50_us": 288.92,
+          "op_reduction_pct": 86.72,
+          "snapshots_elided": 0,
+          "aborted_cold": false,
+          "probe_hits": 0,
+          "probe_samples": 0,
+          "oracle_exact": true
+        },
+        "prefix_abort": {
+          "compile_p50_us": 61.63,
+          "compile_p99_us": 77.66,
+          "exec_p50_us": 373.17,
+          "exec_p95_us": 383.75,
+          "exec_p99_us": 383.75,
+          "e2e_1shot_p50_us": 434.8,
+          "op_reduction_pct": 0.0,
+          "snapshots_elided": 0,
+          "aborted_cold": true,
+          "probe_hits": 0,
+          "probe_samples": 512,
+          "oracle_exact": true
+        },
+        "checkpoint_gate": {
+          "compile_p50_us": 221.94,
+          "compile_p99_us": 247.32,
+          "exec_p50_us": 53.08,
+          "exec_p95_us": 66.88,
+          "exec_p99_us": 66.88,
+          "e2e_1shot_p50_us": 275.02,
+          "op_reduction_pct": 86.72,
+          "snapshots_elided": 0,
+          "aborted_cold": false,
+          "probe_hits": 124,
+          "probe_samples": 256,
+          "oracle_exact": true
+        }
+      },
+      "gate_vs_off_1shot_speedup": 1.374,
+      "gate_vs_full_1shot_speedup": 1.051
+    }
+  },
+  "part_a2_bidir_slab_arena": {
+    "burst_drain_hot": {
+      "n_insts": 98048,
+      "variants": {
+        "v85_grow_only_shrink0": {
+          "exec_p50_us": 1314.59,
+          "exec_p95_us": 1323.92,
+          "exec_p99_us": 1323.92,
+          "peak_kv_kib": 544.03,
+          "final_kv_kib": 544.03,
+          "arena_reserved_kib": 2176.06,
+          "grow_count": 8,
+          "shrink_count": 0,
+          "scrub_count": 0,
+          "dropped_inserts": 0,
+          "heap_allocs_during_exec": 0,
+          "cuda_device_growth_supported": true,
+          "avg_probes": 1.01,
+          "oracle_exact": true
+        },
+        "v86_bidir_hysteretic_shrink12": {
+          "exec_p50_us": 1345.39,
+          "exec_p95_us": 1376.16,
+          "exec_p99_us": 1376.16,
+          "peak_kv_kib": 544.03,
+          "final_kv_kib": 68.03,
+          "arena_reserved_kib": 2176.06,
+          "grow_count": 8,
+          "shrink_count": 6,
+          "scrub_count": 0,
+          "dropped_inserts": 0,
+          "heap_allocs_during_exec": 0,
+          "cuda_device_growth_supported": true,
+          "avg_probes": 1.01,
+          "oracle_exact": true
+        }
+      },
+      "shrink_vs_grow_only_speedup": 0.977,
+      "active_kv_footprint_reduction_x": 8.0
+    },
+    "oscillate_thrash_control": {
+      "n_insts": 43648,
+      "variants": {
+        "v86_hysteretic_shrink12": {
+          "exec_p50_us": 560.77,
+          "exec_p99_us": 573.11,
+          "grow_count": 4,
+          "shrink_count": 0,
+          "scrub_count": 0,
+          "peak_kv_kib": 136.03,
+          "final_kv_kib": 136.03,
+          "oracle_exact": true
+        },
+        "naive_aggressive_shrink35": {
+          "exec_p50_us": 716.77,
+          "exec_p99_us": 739.97,
+          "grow_count": 5,
+          "shrink_count": 2,
+          "scrub_count": 1,
+          "peak_kv_kib": 136.03,
+          "final_kv_kib": 102.03,
+          "oracle_exact": true
+        }
+      }
+    }
+  },
+  "part_c_joint_meta_search": {
+    "n_configs": 16,
+    "budget": 24,
+    "seeds": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "ood_oracle_total_p50_us": 3721.31,
+    "ood_oracle_choices": {
+      "churn_x1": {
+        "config": "checkpoint_gate_rh80_sh0",
+        "ood_p50_us": 235.23
+      },
+      "churn_x16": {
+        "config": "full_rh80_sh12",
+        "ood_p50_us": 1345.67
+      },
+      "zipf_x1": {
+        "config": "prefix_abort_rh0_sh12",
+        "ood_p50_us": 260.03
+      },
+      "zipf_x16": {
+        "config": "prefix_abort_rh0_sh12",
+        "ood_p50_us": 626.12
+      },
+      "cold_x1": {
+        "config": "off_rh0_sh0",
+        "ood_p50_us": 208.52
+      },
+      "delayed_x1": {
+        "config": "checkpoint_gate_rh80_sh12",
+        "ood_p50_us": 130.2
+      },
+      "delayed_x16": {
+        "config": "full_rh0_sh12",
+        "ood_p50_us": 582.82
+      },
+      "burst_x1": {
+        "config": "checkpoint_gate_rh80_sh12",
+        "ood_p50_us": 332.72
+      }
+    },
+    "static_baselines_ood_p50_us": {
+      "static_off_rh80_sh0": 14285.98,
+      "static_full_rh80_sh0": 4208.13,
+      "static_checkpoint_rh80_sh12": 4012.69
+    },
+    "algorithms": {
+      "random_search": {
+        "ood_p50_us": 3854.54,
+        "ood_p99_us": 3982.15,
+        "ood_regret_pct": 3.58,
+        "speedup_vs_static_off_rh80": 3.706,
+        "speedup_vs_static_full_rh80": 1.092,
+        "per_seed_ood_p50_us": [
+          3860.04,
+          3802.82,
+          3877.38,
+          3854.54,
+          3824.14
+        ]
+      },
+      "evolutionary_es": {
+        "ood_p50_us": 3853.64,
+        "ood_p99_us": 3982.15,
+        "ood_regret_pct": 3.56,
+        "speedup_vs_static_off_rh80": 3.707,
+        "speedup_vs_static_full_rh80": 1.092,
+        "per_seed_ood_p50_us": [
+          3844.96,
+          3837.32,
+          3853.64,
+          3862.05,
+          3854.54
+        ]
+      },
+      "bayesian_gp_ei": {
+        "ood_p50_us": 3860.77,
+        "ood_p99_us": 3983.01,
+        "ood_regret_pct": 3.75,
+        "speedup_vs_static_off_rh80": 3.7,
+        "speedup_vs_static_full_rh80": 1.09,
+        "per_seed_ood_p50_us": [
+          3860.77,
+          3860.77,
+          3860.77,
+          3860.77,
+          3860.77
+        ]
+      },
+      "ucb1_bandit": {
+        "ood_p50_us": 3860.77,
+        "ood_p99_us": 3983.01,
+        "ood_regret_pct": 3.75,
+        "speedup_vs_static_off_rh80": 3.7,
+        "speedup_vs_static_full_rh80": 1.09,
+        "per_seed_ood_p50_us": [
+          3860.77,
+          3860.77,
+          3860.77,
+          3860.77,
+          3860.77
+        ]
+      }
+    }
+  },
+  "htdcu": {
+    "H": "A 4-window strided L1 checkpoint pre-probe (<5 us) eliminates v8.5's 1-shot coalescing regression on cold unique streams without falsely aborting on delayed-hot streams, while hysteretic bidirectional slab shrinking (12% shrink / 60% grow) reclaims burst KV footprint with zero runtime heap allocations and zero thrashing.",
+    "T": "Compared 4 coalescing modes across 4 workloads (Part A1), grow-only vs hysteretic shrink=12% vs naive shrink=35% on burst_drain_hot & oscillate_thrash_control (Part A2), 80 adversarial 18-op TX/crash holdouts + ASan/UBSan (Part B), and 4 search algorithms over 16 configs on 8 disjoint OOD regimes (Part C).",
+    "D": "PASS if 0/N oracle mismatches, ASan/UBSan PASS, cold_unique_32k 1-shot E2E improves >1.8x vs FULL while delayed_hot_32k still coalesces, burst_drain_hot shrinks active KV >=8x with 0 heap allocs, and oscillate_thrash_control has 0 shrinks under shrink=12%.",
+    "C": "Prefix-only early-abort (mode 2) falsely aborts on delayed_hot_32k; naive shrink=35% thrashes on 25%-68% oscillation; both failure modes are explicitly measured and contrasted.",
+    "U": "All timings are CPU-emulated x86_64 (execution_domain=cpu_emulated_x86_64, physical_gpu_ready=false); OS scheduling jitter affects microsecond P99 tails."
+  },
+  "artifact_sha256_prefix12": {
+    "experiments/v86/gno_v86_gated_slab_os.cuh": "55c201ca2ca2",
+    "experiments/v86/gno_v86_bridge.cpp": "53582e22f3b0",
+    "experiments/v86/runtime.py": "1140bc726ed0",
+    "experiments/v86/experiment.py": "625d1d003695",
+    "experiments/v86/Makefile": "b32e014d60d7",
+    "experiments/v86/summary-v86.json": "d8d94cf5b6ac"
+  }
+}

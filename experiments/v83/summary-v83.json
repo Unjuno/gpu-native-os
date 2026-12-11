@@ -1,0 +1,302 @@
+{
+  "experiment_id": "GNO-V83-PAIR-SOA-HYBRID-MEGAKERNEL",
+  "timestamp_utc": "2026-12-09T02:44:44Z",
+  "hardware_honesty": {
+    "execution_domain": "cpu_emulated_x86_64",
+    "physical_gpu_ready": false,
+    "nvcc_available": false,
+    "cpu_model": "x86_64",
+    "os": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0"
+  },
+  "verification": {
+    "total_oracle_checks": 92,
+    "total_oracle_mismatches": 0,
+    "tx_holdout_checks": 45,
+    "tx_holdout_mismatches": 0,
+    "asan_ubsan_pass": true
+  },
+  "part_a1_medium_464k_dag": {
+    "aos_S2_PF0": {
+      "warm_min_us": 37.45,
+      "warm_p50_us": 41.57,
+      "warm_p95_us": 61.16,
+      "warm_p99_us": 61.16,
+      "warm_p50_mops": 11182.01,
+      "mem_kv_kib": 192.0,
+      "mem_total_kib": 403.67
+    },
+    "split_S2_PF0": {
+      "warm_min_us": 44.75,
+      "warm_p50_us": 45.56,
+      "warm_p95_us": 53.21,
+      "warm_p99_us": 53.21,
+      "warm_p50_mops": 10201.83,
+      "mem_kv_kib": 136.03,
+      "mem_total_kib": 347.7
+    },
+    "pair_S2_PF0": {
+      "warm_min_us": 46.35,
+      "warm_p50_us": 47.93,
+      "warm_p95_us": 58.33,
+      "warm_p99_us": 58.33,
+      "warm_p50_mops": 9698.83,
+      "mem_kv_kib": 136.03,
+      "mem_total_kib": 347.7
+    },
+    "pair_S2_PF4": {
+      "warm_min_us": 54.76,
+      "warm_p50_us": 55.76,
+      "warm_p95_us": 66.8,
+      "warm_p99_us": 66.8,
+      "warm_p50_mops": 8336.37,
+      "mem_kv_kib": 136.03,
+      "mem_total_kib": 347.7
+    }
+  },
+  "part_a2_heavy_unique_os_65k": {
+    "aos_S2_PF0": {
+      "warm_min_us": 1409.99,
+      "warm_p50_us": 1454.01,
+      "warm_p95_us": 1671.8,
+      "warm_p99_us": 1671.8,
+      "warm_p50_mops": 61.98,
+      "mem_kv_kib": 6144.0,
+      "mem_total_kib": 8452.2
+    },
+    "aos_S2_PF4": {
+      "warm_min_us": 1346.44,
+      "warm_p50_us": 3358.77,
+      "warm_p95_us": 3465.61,
+      "warm_p99_us": 3465.61,
+      "warm_p50_mops": 26.83,
+      "mem_kv_kib": 6144.0,
+      "mem_total_kib": 8452.2
+    },
+    "split_S2_PF0": {
+      "warm_min_us": 1125.31,
+      "warm_p50_us": 3140.24,
+      "warm_p95_us": 4689.86,
+      "warm_p99_us": 4689.86,
+      "warm_p50_mops": 28.7,
+      "mem_kv_kib": 4352.03,
+      "mem_total_kib": 6660.23
+    },
+    "split_S2_PF4": {
+      "warm_min_us": 752.0,
+      "warm_p50_us": 789.87,
+      "warm_p95_us": 853.1,
+      "warm_p99_us": 853.1,
+      "warm_p50_mops": 114.09,
+      "mem_kv_kib": 4352.03,
+      "mem_total_kib": 6660.23
+    },
+    "pair_S2_PF0": {
+      "warm_min_us": 940.66,
+      "warm_p50_us": 2446.32,
+      "warm_p95_us": 3699.33,
+      "warm_p99_us": 3699.33,
+      "warm_p50_mops": 36.84,
+      "mem_kv_kib": 4352.03,
+      "mem_total_kib": 6660.23
+    },
+    "pair_S2_PF2": {
+      "warm_min_us": 666.88,
+      "warm_p50_us": 754.47,
+      "warm_p95_us": 2715.87,
+      "warm_p99_us": 2715.87,
+      "warm_p50_mops": 119.44,
+      "mem_kv_kib": 4352.03,
+      "mem_total_kib": 6660.23
+    },
+    "pair_S2_PF4": {
+      "warm_min_us": 753.38,
+      "warm_p50_us": 795.06,
+      "warm_p95_us": 822.27,
+      "warm_p99_us": 822.27,
+      "warm_p50_mops": 113.34,
+      "mem_kv_kib": 4352.03,
+      "mem_total_kib": 6660.23
+    },
+    "pair_S2_PF8": {
+      "warm_min_us": 699.03,
+      "warm_p50_us": 778.93,
+      "warm_p95_us": 835.61,
+      "warm_p99_us": 835.61,
+      "warm_p50_mops": 115.69,
+      "mem_kv_kib": 4352.03,
+      "mem_total_kib": 6660.23
+    },
+    "pair_S4_PF8": {
+      "warm_min_us": 755.95,
+      "warm_p50_us": 794.05,
+      "warm_p95_us": 923.6,
+      "warm_p99_us": 923.6,
+      "warm_p50_mops": 113.49,
+      "mem_kv_kib": 4352.06,
+      "mem_total_kib": 6660.3
+    }
+  },
+  "part_a3_heavy_unique_os_131k": {
+    "aos_S2_PF0": {
+      "warm_min_us": 3009.42,
+      "warm_p50_us": 3036.35,
+      "warm_p95_us": 3147.11,
+      "warm_p99_us": 3147.11,
+      "warm_p50_mops": 53.96,
+      "mem_kv_kib": 12288.0,
+      "mem_total_kib": 16900.2
+    },
+    "aos_S2_PF4": {
+      "warm_min_us": 2669.99,
+      "warm_p50_us": 3252.49,
+      "warm_p95_us": 5025.17,
+      "warm_p99_us": 5025.17,
+      "warm_p50_mops": 50.37,
+      "mem_kv_kib": 12288.0,
+      "mem_total_kib": 16900.2
+    },
+    "split_S2_PF4": {
+      "warm_min_us": 2248.22,
+      "warm_p50_us": 2276.8,
+      "warm_p95_us": 2435.85,
+      "warm_p99_us": 2435.85,
+      "warm_p50_mops": 71.96,
+      "mem_kv_kib": 8704.03,
+      "mem_total_kib": 13316.23
+    },
+    "pair_S2_PF0": {
+      "warm_min_us": 2105.63,
+      "warm_p50_us": 2171.62,
+      "warm_p95_us": 2254.43,
+      "warm_p99_us": 2254.43,
+      "warm_p50_mops": 75.45,
+      "mem_kv_kib": 8704.03,
+      "mem_total_kib": 13316.23
+    },
+    "pair_S2_PF4": {
+      "warm_min_us": 1714.18,
+      "warm_p50_us": 1815.91,
+      "warm_p95_us": 1925.8,
+      "warm_p99_us": 1925.8,
+      "warm_p50_mops": 90.23,
+      "mem_kv_kib": 8704.03,
+      "mem_total_kib": 13316.23
+    },
+    "pair_S2_PF8": {
+      "warm_min_us": 1636.61,
+      "warm_p50_us": 1757.51,
+      "warm_p95_us": 1821.96,
+      "warm_p99_us": 1821.96,
+      "warm_p50_mops": 93.22,
+      "mem_kv_kib": 8704.03,
+      "mem_total_kib": 13316.23
+    },
+    "pair_S4_PF8": {
+      "warm_min_us": 1657.61,
+      "warm_p50_us": 1704.15,
+      "warm_p95_us": 1744.17,
+      "warm_p99_us": 1744.17,
+      "warm_p50_mops": 96.14,
+      "mem_kv_kib": 8704.06,
+      "mem_total_kib": 13316.3
+    }
+  },
+  "part_c_robust_meta_search": {
+    "train_oracle_us": 843.95,
+    "ood_oracle_us": 2154.2,
+    "static_ood_baselines_us": {
+      "aos_S2_PF0": 3842.25,
+      "pair_S2_PF0": 2647.53,
+      "pair_S2_PF4": 2334.8,
+      "pair_S2_PF8": 2257.38,
+      "pair_S4_PF8": 2185.61
+    },
+    "ood_per_regime_p50_us": {
+      "ood_2k_os": {
+        "aos_S2_PF0": 14.84,
+        "pair_S2_PF0": 13.94,
+        "pair_S2_PF4": 21.06,
+        "pair_S2_PF8": 18.54,
+        "pair_S4_PF8": 20.09
+      },
+      "ood_16k_os": {
+        "aos_S2_PF0": 156.92,
+        "pair_S2_PF0": 117.63,
+        "pair_S2_PF4": 142.49,
+        "pair_S2_PF8": 144.89,
+        "pair_S4_PF8": 142.88
+      },
+      "ood_32k_os": {
+        "aos_S2_PF0": 634.14,
+        "pair_S2_PF0": 344.34,
+        "pair_S2_PF4": 355.34,
+        "pair_S2_PF8": 336.45,
+        "pair_S4_PF8": 318.49
+      },
+      "ood_131k_os": {
+        "aos_S2_PF0": 3036.35,
+        "pair_S2_PF0": 2171.62,
+        "pair_S2_PF4": 1815.91,
+        "pair_S2_PF8": 1757.51,
+        "pair_S4_PF8": 1704.15
+      }
+    },
+    "algorithms": {
+      "random_search": {
+        "ood_mean_p50_us": 2254.91,
+        "ood_mean_p99_us": 2427.62,
+        "ood_regret_pct": 4.67,
+        "speedup_vs_static_aos": 1.7,
+        "best_policy_ood_choices": {
+          "ood_2k_os": "pair_S2_PF0",
+          "ood_16k_os": "pair_S2_PF4",
+          "ood_32k_os": "pair_S2_PF4",
+          "ood_131k_os": "pair_S2_PF8"
+        }
+      },
+      "evolutionary_es": {
+        "ood_mean_p50_us": 2248.29,
+        "ood_mean_p99_us": 2425.87,
+        "ood_regret_pct": 4.37,
+        "speedup_vs_static_aos": 1.71,
+        "best_policy_ood_choices": {
+          "ood_2k_os": "pair_S2_PF0",
+          "ood_16k_os": "pair_S2_PF8",
+          "ood_32k_os": "pair_S2_PF8",
+          "ood_131k_os": "pair_S2_PF8"
+        }
+      },
+      "bayesian_gp_ei": {
+        "ood_mean_p50_us": 2260.21,
+        "ood_mean_p99_us": 2442.78,
+        "ood_regret_pct": 4.92,
+        "speedup_vs_static_aos": 1.7,
+        "best_policy_ood_choices": {
+          "ood_2k_os": "pair_S2_PF0",
+          "ood_16k_os": "pair_S2_PF4",
+          "ood_32k_os": "pair_S2_PF4",
+          "ood_131k_os": "pair_S2_PF8"
+        }
+      },
+      "ucb1_bandit": {
+        "ood_mean_p50_us": 2269.28,
+        "ood_mean_p99_us": 2428.49,
+        "ood_regret_pct": 5.34,
+        "speedup_vs_static_aos": 1.69,
+        "best_policy_ood_choices": {
+          "ood_2k_os": "pair_S2_PF0",
+          "ood_16k_os": "pair_S2_PF4",
+          "ood_32k_os": "pair_S2_PF4",
+          "ood_131k_os": "pair_S2_PF8"
+        }
+      }
+    }
+  },
+  "artifacts_sha256": {
+    "gno_v83_hybrid_megakernel.cuh": "fc6b62e6c3a2c51710e58f8ac2a6a3a2c65a3fb1345be2b2431885c008c7be55",
+    "hybrid_codegen.py": "8f6b8157aa7639a0f47fdfe62c2d7db23f801e37d43f44432454fcfe259283ab",
+    "experiment.py": "b540b2ad8343a62b0dc1af12c16dbbaf68b1f885c6931442a300aa983ff69b8e",
+    "Makefile": "e83b32601b31a188f88f24755ac890281874e7ba7dc3d1569bc4ec2615a27ef8"
+  }
+}

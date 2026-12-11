@@ -1,0 +1,72 @@
+{
+  "version": "v7.7-GNO-RECURSIVE-MULTI-LOOP-FUSION-77",
+  "timestamp_utc": "2026-12-08T10:49:09Z",
+  "execution_domain": "cpu_emulated_x86_64",
+  "physical_gpu_ready": false,
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "cpu_cores": 2
+  },
+  "multi_loop_collapse": {
+    "total_flat_instructions": 464836,
+    "total_affine_instructions": 432064,
+    "v76_detected_loops": 2,
+    "v77_detected_loops": 6,
+    "v77_super_matrices_built": 2,
+    "v77_dag_nodes": 8,
+    "v77_affine_compression_ratio": 1227.5
+  },
+  "verification": {
+    "total_oracle_checks": 100,
+    "total_oracle_mismatches": 0,
+    "holdout_checks": 40,
+    "holdout_mismatches": 0
+  },
+  "variants": {
+    "c11_scalar_flat_vm": {
+      "compile_median_us": 0.0,
+      "exec_affine_median_us": 0.0,
+      "exec_median_us": 4180.65,
+      "e2e_median_us": 4180.65,
+      "e2e_min_us": 1950.36,
+      "logical_m_ops_per_sec": 111.19,
+      "speedup_vs_c11_scalar": 1.0,
+      "speedup_vs_v76_warm": 0.39
+    },
+    "v76_single_split_warm_1w": {
+      "compile_median_us": 0.0,
+      "exec_affine_median_us": 1085.329,
+      "exec_median_us": 1617.61,
+      "e2e_median_us": 1617.61,
+      "e2e_min_us": 1415.19,
+      "logical_m_ops_per_sec": 287.36,
+      "speedup_vs_c11_scalar": 2.58,
+      "speedup_vs_v76_warm": 1.0
+    },
+    "v77_super_matrix_cold_1w": {
+      "compile_median_us": 1214.56,
+      "exec_affine_median_us": 0.725,
+      "exec_median_us": 443.43,
+      "e2e_median_us": 3609.34,
+      "e2e_min_us": 1543.27,
+      "logical_m_ops_per_sec": 128.79,
+      "speedup_vs_c11_scalar": 1.16,
+      "speedup_vs_v76_warm": 0.45
+    },
+    "v77_super_matrix_warm_1w": {
+      "compile_median_us": 0.0,
+      "exec_affine_median_us": 0.58,
+      "exec_median_us": 426.6,
+      "e2e_median_us": 426.6,
+      "e2e_min_us": 407.12,
+      "logical_m_ops_per_sec": 1089.64,
+      "speedup_vs_c11_scalar": 9.8,
+      "speedup_vs_v76_warm": 3.79
+    }
+  },
+  "artifacts_sha256": {
+    "v77_super_matrix_jit.c": "365af9219faf",
+    "measurements-v77.csv": "734cffeef5e3"
+  }
+}

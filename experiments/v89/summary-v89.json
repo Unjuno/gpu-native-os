@@ -1,0 +1,332 @@
+{
+  "experiment_id": "GNO-V89-ZERO-COPY-HASH-CACHED-PARTITION-OS",
+  "timestamp_utc": "2026-12-10T05:20:59Z",
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "python": "3.11.2",
+    "cpu_cores": 2,
+    "execution_domain": "cpu_emulated_x86_64",
+    "physical_gpu_ready": false,
+    "notes": "NO_NVCC, NO_Z3; 2-vCPU container; physical SM80/SM90 measurements require NVIDIA GPU via `make sm80` / `make sm90`."
+  },
+  "verification": {
+    "total_oracle_checks": 176,
+    "total_oracle_mismatches": 0,
+    "tx_holdout_checks": 80,
+    "tx_holdout_mismatches": 0,
+    "asan_tx_pass": true,
+    "asan_skew_pass": true,
+    "asan_ubsan_pass": true
+  },
+  "part_a1_zerocopy_vs_direct": {
+    "skewed_shard0_65k": {
+      "n_insts": 65536,
+      "variants": {
+        "direct_serial_0plan": {
+          "compile_plan_p50_us": 132.32,
+          "exec_p50_us": 806.92,
+          "exec_p99_us": 827.52,
+          "e2e_1shot_p50_us": 939.24,
+          "e2e_x16_p50_us": 13043.04,
+          "plan_scatter_kib": 0.0,
+          "actual_final_imbalance": 1.0,
+          "oracle_exact": true
+        },
+        "v88_copy40_1p_par": {
+          "compile_plan_p50_us": 504.01,
+          "exec_p50_us": 375.4,
+          "exec_p99_us": 423.71,
+          "e2e_1shot_p50_us": 879.41,
+          "e2e_x16_p50_us": 6510.35,
+          "plan_scatter_kib": 2048.0,
+          "actual_final_imbalance": 1.116,
+          "oracle_exact": true
+        },
+        "v89_ref8_stride_par": {
+          "compile_plan_p50_us": 564.58,
+          "exec_p50_us": 400.72,
+          "exec_p99_us": 419.8,
+          "e2e_1shot_p50_us": 965.3,
+          "e2e_x16_p50_us": 6976.07,
+          "plan_scatter_kib": 512.0,
+          "actual_final_imbalance": 1.116,
+          "oracle_exact": true
+        },
+        "v89_ref8_exact_par": {
+          "compile_plan_p50_us": 721.12,
+          "exec_p50_us": 357.77,
+          "exec_p99_us": 401.4,
+          "e2e_1shot_p50_us": 1078.89,
+          "e2e_x16_p50_us": 6445.46,
+          "plan_scatter_kib": 512.0,
+          "actual_final_imbalance": 1.001,
+          "oracle_exact": true
+        }
+      },
+      "plan_speedup_ref8_vs_copy40": 0.893,
+      "e2e_1shot_speedup_ref8_vs_copy40": 0.911,
+      "e2e_1shot_speedup_ref8_vs_direct_serial": 0.973,
+      "e2e_x16_speedup_ref8_exact_vs_direct_serial": 2.024
+    },
+    "uniform_65k": {
+      "n_insts": 65536,
+      "variants": {
+        "direct_serial_0plan": {
+          "compile_plan_p50_us": 130.24,
+          "exec_p50_us": 773.12,
+          "exec_p99_us": 815.68,
+          "e2e_1shot_p50_us": 903.36,
+          "e2e_x16_p50_us": 12500.15,
+          "plan_scatter_kib": 0.0,
+          "actual_final_imbalance": 1.109,
+          "oracle_exact": true
+        },
+        "v88_copy40_1p_par": {
+          "compile_plan_p50_us": 508.53,
+          "exec_p50_us": 336.98,
+          "exec_p99_us": 352.93,
+          "e2e_1shot_p50_us": 845.5,
+          "e2e_x16_p50_us": 5900.16,
+          "plan_scatter_kib": 2048.0,
+          "actual_final_imbalance": 1.009,
+          "oracle_exact": true
+        },
+        "v89_ref8_stride_par": {
+          "compile_plan_p50_us": 585.38,
+          "exec_p50_us": 353.08,
+          "exec_p99_us": 388.04,
+          "e2e_1shot_p50_us": 938.46,
+          "e2e_x16_p50_us": 6234.72,
+          "plan_scatter_kib": 512.0,
+          "actual_final_imbalance": 1.009,
+          "oracle_exact": true
+        },
+        "v89_ref8_exact_par": {
+          "compile_plan_p50_us": 724.71,
+          "exec_p50_us": 372.8,
+          "exec_p99_us": 419.96,
+          "e2e_1shot_p50_us": 1097.51,
+          "e2e_x16_p50_us": 6689.51,
+          "plan_scatter_kib": 512.0,
+          "actual_final_imbalance": 1.009,
+          "oracle_exact": true
+        }
+      },
+      "plan_speedup_ref8_vs_copy40": 0.869,
+      "e2e_1shot_speedup_ref8_vs_copy40": 0.901,
+      "e2e_1shot_speedup_ref8_vs_direct_serial": 0.963,
+      "e2e_x16_speedup_ref8_exact_vs_direct_serial": 1.869
+    },
+    "mixed_tx_and_bulk_45k": {
+      "n_insts": 45768,
+      "variants": {
+        "direct_serial_0plan": {
+          "compile_plan_p50_us": 56.2,
+          "exec_p50_us": 616.16,
+          "exec_p99_us": 629.76,
+          "e2e_1shot_p50_us": 672.36,
+          "e2e_x16_p50_us": 9914.73,
+          "plan_scatter_kib": 0.0,
+          "actual_final_imbalance": 1.004,
+          "oracle_exact": true
+        },
+        "v88_copy40_1p_par": {
+          "compile_plan_p50_us": 299.05,
+          "exec_p50_us": 534.56,
+          "exec_p99_us": 551.78,
+          "e2e_1shot_p50_us": 833.61,
+          "e2e_x16_p50_us": 8852.07,
+          "plan_scatter_kib": 1424.0,
+          "actual_final_imbalance": 1.162,
+          "oracle_exact": true
+        },
+        "v89_ref8_stride_par": {
+          "compile_plan_p50_us": 374.39,
+          "exec_p50_us": 518.89,
+          "exec_p99_us": 592.56,
+          "e2e_1shot_p50_us": 893.28,
+          "e2e_x16_p50_us": 8676.61,
+          "plan_scatter_kib": 356.0,
+          "actual_final_imbalance": 1.162,
+          "oracle_exact": true
+        },
+        "v89_ref8_exact_par": {
+          "compile_plan_p50_us": 431.82,
+          "exec_p50_us": 518.43,
+          "exec_p99_us": 546.56,
+          "e2e_1shot_p50_us": 950.24,
+          "e2e_x16_p50_us": 8726.63,
+          "plan_scatter_kib": 356.0,
+          "actual_final_imbalance": 1.0,
+          "oracle_exact": true
+        }
+      },
+      "plan_speedup_ref8_vs_copy40": 0.799,
+      "e2e_1shot_speedup_ref8_vs_copy40": 0.933,
+      "e2e_1shot_speedup_ref8_vs_direct_serial": 0.753,
+      "e2e_x16_speedup_ref8_exact_vs_direct_serial": 1.136
+    },
+    "large_uniform_262k": {
+      "n_insts": 262144,
+      "variants": {
+        "direct_serial_0plan": {
+          "compile_plan_p50_us": 781.99,
+          "exec_p50_us": 4890.58,
+          "exec_p99_us": 4969.03,
+          "e2e_1shot_p50_us": 5672.57,
+          "e2e_x16_p50_us": 79031.22,
+          "plan_scatter_kib": 0.0,
+          "actual_final_imbalance": 1.078,
+          "oracle_exact": true
+        },
+        "v88_copy40_1p_par": {
+          "compile_plan_p50_us": 2051.43,
+          "exec_p50_us": 1425.59,
+          "exec_p99_us": 1438.39,
+          "e2e_1shot_p50_us": 3477.02,
+          "e2e_x16_p50_us": 24860.81,
+          "plan_scatter_kib": 8192.0,
+          "actual_final_imbalance": 1.014,
+          "oracle_exact": true
+        },
+        "v89_ref8_stride_par": {
+          "compile_plan_p50_us": 2862.8,
+          "exec_p50_us": 1723.56,
+          "exec_p99_us": 1745.2,
+          "e2e_1shot_p50_us": 4586.36,
+          "e2e_x16_p50_us": 30439.79,
+          "plan_scatter_kib": 2048.0,
+          "actual_final_imbalance": 1.014,
+          "oracle_exact": true
+        },
+        "v89_ref8_exact_par": {
+          "compile_plan_p50_us": 3480.64,
+          "exec_p50_us": 1708.22,
+          "exec_p99_us": 1807.53,
+          "e2e_1shot_p50_us": 5188.86,
+          "e2e_x16_p50_us": 30812.24,
+          "plan_scatter_kib": 2048.0,
+          "actual_final_imbalance": 1.014,
+          "oracle_exact": true
+        }
+      },
+      "plan_speedup_ref8_vs_copy40": 0.717,
+      "e2e_1shot_speedup_ref8_vs_copy40": 0.758,
+      "e2e_1shot_speedup_ref8_vs_direct_serial": 1.237,
+      "e2e_x16_speedup_ref8_exact_vs_direct_serial": 2.565
+    }
+  },
+  "part_c_joint_meta_search": {
+    "n_configs": 8,
+    "budget": 16,
+    "seeds": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "ood_oracle_total_p50_us": 4348.95,
+    "ood_oracle_choices": {
+      "skewed_x1": {
+        "config": "off_copy40_par",
+        "ood_p50_us": 343.79
+      },
+      "skewed_x16": {
+        "config": "gate_ref8_str_par",
+        "ood_p50_us": 2796.99
+      },
+      "uniform_x1": {
+        "config": "off_copy40_par",
+        "ood_p50_us": 325.75
+      },
+      "mixed_x1": {
+        "config": "off_direct_ser",
+        "ood_p50_us": 426.8
+      },
+      "barrier_x1": {
+        "config": "off_direct_ser",
+        "ood_p50_us": 89.89
+      },
+      "deadsnap_x16": {
+        "config": "gate_ref8_ex_par",
+        "ood_p50_us": 365.72
+      }
+    },
+    "static_baselines_ood_p50_us": {
+      "static_off_direct_ser": 9244.39,
+      "static_gate_copy40_par": 4939.93,
+      "static_gate_ref8_ex_par": 5040.72
+    },
+    "algorithms": {
+      "random_search": {
+        "ood_p50_us": 4538.36,
+        "ood_p99_us": 5037.31,
+        "ood_regret_pct": 4.36,
+        "speedup_vs_static_direct_ser": 2.037,
+        "per_seed_ood_p50_us": [
+          4542.4,
+          4576.84,
+          4538.36,
+          4519.73,
+          4538.36
+        ]
+      },
+      "evolutionary_es": {
+        "ood_p50_us": 4611.06,
+        "ood_p99_us": 5037.31,
+        "ood_regret_pct": 6.03,
+        "speedup_vs_static_direct_ser": 2.005,
+        "per_seed_ood_p50_us": [
+          4707.14,
+          4752.88,
+          4538.36,
+          4519.73,
+          4611.06
+        ]
+      },
+      "bayesian_gp_ei": {
+        "ood_p50_us": 4538.36,
+        "ood_p99_us": 5037.31,
+        "ood_regret_pct": 4.36,
+        "speedup_vs_static_direct_ser": 2.037,
+        "per_seed_ood_p50_us": [
+          4538.36,
+          4538.36,
+          4538.36,
+          4538.36,
+          4538.36
+        ]
+      },
+      "ucb1_bandit": {
+        "ood_p50_us": 4538.36,
+        "ood_p99_us": 5037.31,
+        "ood_regret_pct": 4.36,
+        "speedup_vs_static_direct_ser": 2.037,
+        "per_seed_ood_p50_us": [
+          4538.36,
+          4538.36,
+          4538.36,
+          4538.36,
+          4538.36
+        ]
+      }
+    }
+  },
+  "htdcu": {
+    "H": "Replacing 32-byte per-shard instruction copies with 8-byte zero-copy `GnoV89Ref {idx, h32}` (4x lower scatter write bandwidth + zero splitmix64 calls during lookup/prefetch) slashes planning latency and accelerates both 1-shot and x16 execution, while testing honestly against 0-us-plan `direct_serial` and 262k-op DRAM stress.",
+    "T": "Evaluated direct_serial vs v88_copy40 vs v89_ref8_stride vs v89_ref8_exact on skewed_shard0_65k, uniform_65k, mixed_tx_and_bulk_45k, and large_uniform_262k (Part A1); 80 TX/crash holdouts + ASan/UBSan (Part B); and 4 meta-search algorithms over 8 configs on 6 disjoint OOD regimes (Part C).",
+    "D": "PASS if 0/N oracle mismatches, ASan/UBSan PASS, plan_scatter_kib drops by 4.0x vs copy40, and honest 1-shot vs x16 crossover against direct_serial is measured without spin.",
+    "C": "On 1-shot streams, 0-us-plan direct_serial has zero scatter cost; if direct_serial beats partitioned parallel on 1-shot, report that crossover honestly and let meta-search select direct_serial for 1-shot and ref8_exact_par for repeated execution.",
+    "U": "Measured on 2 vCPUs (execution_domain=cpu_emulated_x86_64, physical_gpu_ready=false); indirect reads into `base_ops` may behave differently under GPU warp coalescing on real SM80/SM90 silicon."
+  },
+  "artifact_sha256_prefix12": {
+    "experiments/v89/gno_v89_zerocopy_os.cuh": "8491ed3ea2ea",
+    "experiments/v89/gno_v89_bridge.cpp": "8d1eabd1c1fc",
+    "experiments/v89/runtime.py": "d6dfb30e9bb4",
+    "experiments/v89/experiment.py": "97ed662ee375",
+    "experiments/v89/Makefile": "e8ca9b6b16f0",
+    "experiments/v89/summary-v89.json": "7d0222a2179c"
+  }
+}
