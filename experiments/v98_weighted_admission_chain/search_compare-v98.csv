@@ -1,0 +1,4 @@
+optimizer,budget,selected_config,train_mean_vs_v96,train_worst_vs_v96,test_mean_vs_v96,test_worst_vs_v96
+random_search,16,"[2, 24, 3, 32, 3, 0, 0, 0, 1, 0]",1.5356,1.4088,1.1645,0.9161
+evo_1plus1_es,16,"[2, 16, 3, 24, 4, 1, 1, 0, 1, 0]",1.4807,1.4545,1.0286,0.8338
+evo_cvar_minimax,16,"[4, 24, 3, 16, 3, 1, 1, 1, 1, 0]",1.4169,1.3547,0.7944,0.2838
