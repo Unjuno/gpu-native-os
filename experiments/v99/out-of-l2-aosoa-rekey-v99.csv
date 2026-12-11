@@ -1,0 +1,16 @@
+scenario,state_bytes,scrub_policy,tier,auth_bits,ecc_meta_bytes,meta_overhead_pct,scrub_count,rekey_count,traffic_bytes,p50_us,p95_us,speedup_vs_v98_rowmajor,speedup_vs_aosoa_scalar,overhead_vs_t2p_ratio,faults_repaired,uncorrectable_detected,oracle_match,trials
+clean_steady,4194304,s8,T2p_rowmajor_unkeyed,0,16384,0.391,8,0,46153728,5381.84,5513.10,n/a,n/a,1.000,0,0,1,5
+clean_steady,4194304,s8,T2a122_rowmajor_full_simd,122,20480,0.488,8,0,46157824,8054.43,8425.62,1.000,n/a,1.497,0,0,1,5
+clean_steady,4194304,s8,T2a122_aosoa_scalar,122,20480,0.488,8,0,46157824,14147.76,14818.49,0.569,1.000,2.629,0,0,1,5
+clean_steady,4194304,s8,T2a122_aosoa_full_simd,122,20480,0.488,8,0,46157824,4706.04,4977.58,1.712,3.006,0.874,0,0,1,5
+clean_steady,4194304,s8,T2a122_aosoa_rekey_simd,122,20480,0.488,8,64,47206400,5116.84,6037.42,1.574,2.765,0.951,0,0,1,5
+clean_steady,4194304,s1,T2p_rowmajor_unkeyed,0,16384,0.391,64,0,281034752,19233.94,19854.79,n/a,n/a,1.000,0,0,1,5
+clean_steady,4194304,s1,T2a122_rowmajor_full_simd,122,20480,0.488,64,0,281038848,32428.05,33400.58,1.000,n/a,1.686,0,0,1,5
+clean_steady,4194304,s1,T2a122_aosoa_scalar,122,20480,0.488,64,0,281038848,91721.93,109127.58,0.354,1.000,4.769,0,0,1,5
+clean_steady,4194304,s1,T2a122_aosoa_full_simd,122,20480,0.488,64,0,281038848,29101.90,30041.67,1.114,3.152,1.513,0,0,1,5
+clean_steady,4194304,s1,T2a122_aosoa_rekey_simd,122,20480,0.488,64,64,282087424,28972.84,30351.81,1.119,3.166,1.506,0,0,1,5
+clean_steady,4194304,adaptive_S8_S1,T2a122_aosoa_rekey_adaptive_S8_S1,122,20480,0.488,8,64,47206400,4955.95,5114.31,1.625,2.855,0.921,0,0,1,5
+boundary_fault_storm,4194304,s1,T2a122_aosoa_scalar,122,20480,0.488,64,0,281038848,78373.92,79684.14,0.414,1.000,4.075,8,0,1,5
+boundary_fault_storm,4194304,s1,T2a122_aosoa_rekey_simd,122,20480,0.488,64,64,282087424,28699.86,29179.23,1.130,2.731,1.492,8,0,1,5
+boundary_fault_storm,4194304,s8,T2a122_aosoa_rekey_simd,122,20480,0.488,8,64,47206400,4853.68,5124.09,6.681,16.147,0.252,1,7,0,5
+boundary_fault_storm,4194304,adaptive_S8_S1,T2a122_aosoa_rekey_adaptive_S8_S1,122,20480,0.488,19,64,93343744,9486.00,9537.90,3.419,8.262,0.493,8,0,1,5
