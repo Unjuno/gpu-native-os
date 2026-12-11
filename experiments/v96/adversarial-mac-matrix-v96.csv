@@ -1,0 +1,11 @@
+tier,fault_mode,state_bytes,ecc_meta_bytes,meta_overhead_pct,faults_repaired,uncorrectable_detected,oracle_match,silent_corruption,elapsed_us
+T2p_mod2_64_unkeyed,none,65536,2048,3.125,0,0,1,0,34.66
+T2p_mod2_64_unkeyed,single_word_64bit_burst,65536,2048,3.125,1,0,1,0,33.72
+T2p_mod2_64_unkeyed,two_word_same_row,65536,2048,3.125,0,2,0,0,32.60
+T2p_mod2_64_unkeyed,four_corner_same_mask,65536,2048,3.125,0,2,0,0,35.16
+T2p_mod2_64_unkeyed,four_corner_msb_involution,65536,2048,3.125,0,0,0,1,34.28
+T2a_mersenne61_mac,none,65536,2048,3.125,0,0,1,0,96.94
+T2a_mersenne61_mac,single_word_64bit_burst,65536,2048,3.125,1,0,1,0,96.09
+T2a_mersenne61_mac,two_word_same_row,65536,2048,3.125,0,2,0,0,105.48
+T2a_mersenne61_mac,four_corner_same_mask,65536,2048,3.125,0,2,0,0,102.33
+T2a_mersenne61_mac,four_corner_msb_involution,65536,2048,3.125,0,2,0,0,91.28

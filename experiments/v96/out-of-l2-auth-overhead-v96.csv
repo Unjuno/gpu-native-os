@@ -1,0 +1,5 @@
+state_bytes,scrub_interval,tier,ecc_meta_bytes,meta_overhead_pct,traffic_bytes,p50_us,p95_us,overhead_vs_t2p_ratio,oracle_match,trials
+4194304,1,T2p_mod2_64_unkeyed,16384,0.391,73416704,3903.53,3917.38,1.000,1,5
+4194304,1,T2a_mersenne61_mac,16384,0.391,73416704,17108.22,18003.20,4.383,1,5
+4194304,4,T2p_mod2_64_unkeyed,16384,0.391,23085056,1669.87,1697.94,1.000,1,5
+4194304,4,T2a_mersenne61_mac,16384,0.391,23085056,6161.56,6288.88,3.690,1,5
