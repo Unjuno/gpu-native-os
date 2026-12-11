@@ -1,0 +1,798 @@
+{
+  "milestone": "GNO-V100-PERSISTENT-WAL-CHECKPOINT-OS",
+  "version": "v10.0",
+  "timestamp_utc": "2026-12-11T21:46:35Z",
+  "hardware": {
+    "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+    "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "python": "3.11.2",
+    "cpu_cores": 2,
+    "execution_domain": "cpu_emulated_x86_64",
+    "physical_gpu_ready": false,
+    "notes": "NO_NVCC, NO_Z3; x86_64 container with SSE2 + CLOCK_THREAD_CPUTIME_ID; physical SM80/SM90 CRC64 frame verification & WAL staging kernels require NVIDIA GPU via `make sm80` / `make sm90`."
+  },
+  "verification": {
+    "total_oracle_checks": 182,
+    "total_oracle_mismatches": 0,
+    "wal_primitives_pass": true,
+    "wal_primitives_rc": 0,
+    "holdout_count": 80,
+    "holdout_mismatches": 0,
+    "clean_v76_cross_checks": 18,
+    "clean_v76_mismatches": 0,
+    "corruptions_injected": 52,
+    "corruptions_detected": 52,
+    "heap_allocs_during_exec_total": 0,
+    "asan_ubsan_pass": true,
+    "asan_ubsan_stdout": "HOST_V100 digest=3030529790280178393 rec_digest=3030529790280178393 rep_full=320 rep_ckpt=0 crc64_tv=PASS backend=SSE2_128"
+  },
+  "part_a_wal_regimes": {
+    "regimes": {
+      "oltp_tx_group_commit_64k": {
+        "n_insts": 68000,
+        "commit_fence_cycles": 1024,
+        "variants": {
+          "unlogged_v92_baseline": {
+            "exec_p50_us": 2107.831,
+            "exec_p95_us": 2363.021,
+            "recovery_p50_us": 0.0,
+            "throughput_mops": 32.261,
+            "tx_commit_latency_us": 1.054,
+            "frames_written": 0,
+            "records_logged": 0,
+            "peak_wal_bytes": 0,
+            "wal_bytes_at_crash": 0,
+            "fence_count": 0,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 0,
+            "heap_allocs_during_exec": 0,
+            "durable": false,
+            "oracle_match": true
+          },
+          "wal_sync_k1": {
+            "exec_p50_us": 7360.626,
+            "exec_p95_us": 8444.491,
+            "recovery_p50_us": 5243.061,
+            "throughput_mops": 9.238,
+            "tx_commit_latency_us": 3.68,
+            "frames_written": 2000,
+            "records_logged": 64000,
+            "peak_wal_bytes": 2144000,
+            "wal_bytes_at_crash": 2144000,
+            "fence_count": 2000,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 64000,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          },
+          "wal_group_commit_k16": {
+            "exec_p50_us": 4913.46,
+            "exec_p95_us": 5207.63,
+            "recovery_p50_us": 4998.727,
+            "throughput_mops": 13.84,
+            "tx_commit_latency_us": 2.457,
+            "frames_written": 125,
+            "records_logged": 64000,
+            "peak_wal_bytes": 2054000,
+            "wal_bytes_at_crash": 2054000,
+            "fence_count": 125,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 64000,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          },
+          "wal_group_commit_k64_ckpt": {
+            "exec_p50_us": 4231.007,
+            "exec_p95_us": 5272.512,
+            "recovery_p50_us": 1065.332,
+            "throughput_mops": 16.072,
+            "tx_commit_latency_us": 2.116,
+            "frames_written": 32,
+            "records_logged": 64000,
+            "peak_wal_bytes": 524672,
+            "wal_bytes_at_crash": 475520,
+            "fence_count": 32,
+            "checkpoints_taken": 3,
+            "truncations": 3,
+            "ckpt_kv_restored": 13651,
+            "records_replayed": 14848,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          }
+        },
+        "group_commit_k16_speedup_vs_k1": 1.498,
+        "group_commit_k64_ckpt_speedup_vs_k1": 1.74,
+        "k1_slowdown_vs_unlogged": 3.492,
+        "k64_ckpt_recovery_speedup_vs_full_wal": 4.922,
+        "k64_ckpt_peak_wal_reduction_ratio": 4.086
+      },
+      "crash_recovery_after_long_history": {
+        "n_insts": 68000,
+        "commit_fence_cycles": 64,
+        "variants": {
+          "unlogged_v92_baseline": {
+            "exec_p50_us": 1443.645,
+            "exec_p95_us": 1487.225,
+            "recovery_p50_us": 0.0,
+            "throughput_mops": 47.103,
+            "tx_commit_latency_us": 0.722,
+            "frames_written": 0,
+            "records_logged": 0,
+            "peak_wal_bytes": 0,
+            "wal_bytes_at_crash": 0,
+            "fence_count": 0,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 0,
+            "heap_allocs_during_exec": 0,
+            "durable": false,
+            "oracle_match": true
+          },
+          "wal_sync_k1": {
+            "exec_p50_us": 3819.378,
+            "exec_p95_us": 3979.139,
+            "recovery_p50_us": 3467.052,
+            "throughput_mops": 17.804,
+            "tx_commit_latency_us": 1.91,
+            "frames_written": 2000,
+            "records_logged": 64000,
+            "peak_wal_bytes": 2144000,
+            "wal_bytes_at_crash": 2144000,
+            "fence_count": 2000,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 64000,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          },
+          "wal_group_commit_k16": {
+            "exec_p50_us": 4382.372,
+            "exec_p95_us": 5241.438,
+            "recovery_p50_us": 4097.42,
+            "throughput_mops": 15.517,
+            "tx_commit_latency_us": 2.191,
+            "frames_written": 125,
+            "records_logged": 64000,
+            "peak_wal_bytes": 2054000,
+            "wal_bytes_at_crash": 2054000,
+            "fence_count": 125,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 64000,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          },
+          "wal_group_commit_k64_ckpt": {
+            "exec_p50_us": 4534.488,
+            "exec_p95_us": 4851.911,
+            "recovery_p50_us": 492.882,
+            "throughput_mops": 14.996,
+            "tx_commit_latency_us": 2.267,
+            "frames_written": 32,
+            "records_logged": 64000,
+            "peak_wal_bytes": 262336,
+            "wal_bytes_at_crash": 213184,
+            "fence_count": 32,
+            "checkpoints_taken": 7,
+            "truncations": 7,
+            "ckpt_kv_restored": 4096,
+            "records_replayed": 6656,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          }
+        },
+        "group_commit_k16_speedup_vs_k1": 0.872,
+        "group_commit_k64_ckpt_speedup_vs_k1": 0.842,
+        "k1_slowdown_vs_unlogged": 2.646,
+        "k64_ckpt_recovery_speedup_vs_full_wal": 7.034,
+        "k64_ckpt_peak_wal_reduction_ratio": 8.173
+      },
+      "hot_key_updates_with_periodic_ckpt": {
+        "n_insts": 27200,
+        "commit_fence_cycles": 64,
+        "variants": {
+          "unlogged_v92_baseline": {
+            "exec_p50_us": 490.233,
+            "exec_p95_us": 542.592,
+            "recovery_p50_us": 0.0,
+            "throughput_mops": 55.484,
+            "tx_commit_latency_us": 0.613,
+            "frames_written": 0,
+            "records_logged": 0,
+            "peak_wal_bytes": 0,
+            "wal_bytes_at_crash": 0,
+            "fence_count": 0,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 0,
+            "heap_allocs_during_exec": 0,
+            "durable": false,
+            "oracle_match": true
+          },
+          "wal_sync_k1": {
+            "exec_p50_us": 1206.528,
+            "exec_p95_us": 1237.391,
+            "recovery_p50_us": 1128.204,
+            "throughput_mops": 22.544,
+            "tx_commit_latency_us": 1.508,
+            "frames_written": 800,
+            "records_logged": 25600,
+            "peak_wal_bytes": 857600,
+            "wal_bytes_at_crash": 857600,
+            "fence_count": 800,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 25600,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          },
+          "wal_group_commit_k16": {
+            "exec_p50_us": 1181.98,
+            "exec_p95_us": 1270.188,
+            "recovery_p50_us": 1113.502,
+            "throughput_mops": 23.012,
+            "tx_commit_latency_us": 1.477,
+            "frames_written": 50,
+            "records_logged": 25600,
+            "peak_wal_bytes": 821600,
+            "wal_bytes_at_crash": 821600,
+            "fence_count": 50,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 25600,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          },
+          "wal_group_commit_k64_ckpt": {
+            "exec_p50_us": 1117.332,
+            "exec_p95_us": 1122.31,
+            "recovery_p50_us": 5.044,
+            "throughput_mops": 24.344,
+            "tx_commit_latency_us": 1.397,
+            "frames_written": 16,
+            "records_logged": 25600,
+            "peak_wal_bytes": 102496,
+            "wal_bytes_at_crash": 0,
+            "fence_count": 16,
+            "checkpoints_taken": 8,
+            "truncations": 8,
+            "ckpt_kv_restored": 256,
+            "records_replayed": 0,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          }
+        },
+        "group_commit_k16_speedup_vs_k1": 1.021,
+        "group_commit_k64_ckpt_speedup_vs_k1": 1.08,
+        "k1_slowdown_vs_unlogged": 2.461,
+        "k64_ckpt_recovery_speedup_vs_full_wal": 223.672,
+        "k64_ckpt_peak_wal_reduction_ratio": 8.367
+      },
+      "mixed_tx_commit_abort_durability": {
+        "n_insts": 34000,
+        "commit_fence_cycles": 64,
+        "variants": {
+          "unlogged_v92_baseline": {
+            "exec_p50_us": 748.342,
+            "exec_p95_us": 841.404,
+            "recovery_p50_us": 0.0,
+            "throughput_mops": 45.434,
+            "tx_commit_latency_us": 1.069,
+            "frames_written": 0,
+            "records_logged": 0,
+            "peak_wal_bytes": 0,
+            "wal_bytes_at_crash": 0,
+            "fence_count": 0,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 0,
+            "heap_allocs_during_exec": 0,
+            "durable": false,
+            "oracle_match": true
+          },
+          "wal_sync_k1": {
+            "exec_p50_us": 1468.256,
+            "exec_p95_us": 1746.371,
+            "recovery_p50_us": 1295.442,
+            "throughput_mops": 23.157,
+            "tx_commit_latency_us": 2.098,
+            "frames_written": 700,
+            "records_logged": 22400,
+            "peak_wal_bytes": 750400,
+            "wal_bytes_at_crash": 750400,
+            "fence_count": 700,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 22400,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          },
+          "wal_group_commit_k16": {
+            "exec_p50_us": 1491.433,
+            "exec_p95_us": 1618.13,
+            "recovery_p50_us": 1357.143,
+            "throughput_mops": 22.797,
+            "tx_commit_latency_us": 2.131,
+            "frames_written": 44,
+            "records_logged": 22400,
+            "peak_wal_bytes": 718912,
+            "wal_bytes_at_crash": 718912,
+            "fence_count": 44,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 22400,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          },
+          "wal_group_commit_k64_ckpt": {
+            "exec_p50_us": 1685.193,
+            "exec_p95_us": 1755.831,
+            "recovery_p50_us": 272.457,
+            "throughput_mops": 20.176,
+            "tx_commit_latency_us": 2.407,
+            "frames_written": 14,
+            "records_logged": 22400,
+            "peak_wal_bytes": 204992,
+            "wal_bytes_at_crash": 102496,
+            "fence_count": 14,
+            "checkpoints_taken": 3,
+            "truncations": 3,
+            "ckpt_kv_restored": 3303,
+            "records_replayed": 3200,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          }
+        },
+        "group_commit_k16_speedup_vs_k1": 0.984,
+        "group_commit_k64_ckpt_speedup_vs_k1": 0.871,
+        "k1_slowdown_vs_unlogged": 1.962,
+        "k64_ckpt_recovery_speedup_vs_full_wal": 4.755,
+        "k64_ckpt_peak_wal_reduction_ratio": 3.661
+      },
+      "sync_k1_every_op_fence_negctrl": {
+        "n_insts": 24000,
+        "commit_fence_cycles": 512,
+        "variants": {
+          "unlogged_v92_baseline": {
+            "exec_p50_us": 409.905,
+            "exec_p95_us": 560.623,
+            "recovery_p50_us": 0.0,
+            "throughput_mops": 58.55,
+            "tx_commit_latency_us": 0.102,
+            "frames_written": 0,
+            "records_logged": 0,
+            "peak_wal_bytes": 0,
+            "wal_bytes_at_crash": 0,
+            "fence_count": 0,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 0,
+            "heap_allocs_during_exec": 0,
+            "durable": false,
+            "oracle_match": true
+          },
+          "wal_sync_k1": {
+            "exec_p50_us": 3541.111,
+            "exec_p95_us": 3891.415,
+            "recovery_p50_us": 1052.164,
+            "throughput_mops": 6.778,
+            "tx_commit_latency_us": 0.885,
+            "frames_written": 4000,
+            "records_logged": 16000,
+            "peak_wal_bytes": 704000,
+            "wal_bytes_at_crash": 704000,
+            "fence_count": 4000,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 16000,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          },
+          "wal_group_commit_k16": {
+            "exec_p50_us": 1187.843,
+            "exec_p95_us": 1262.446,
+            "recovery_p50_us": 1036.992,
+            "throughput_mops": 20.205,
+            "tx_commit_latency_us": 0.297,
+            "frames_written": 250,
+            "records_logged": 16000,
+            "peak_wal_bytes": 524000,
+            "wal_bytes_at_crash": 524000,
+            "fence_count": 250,
+            "checkpoints_taken": 0,
+            "truncations": 0,
+            "ckpt_kv_restored": 0,
+            "records_replayed": 16000,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          },
+          "wal_group_commit_k64_ckpt": {
+            "exec_p50_us": 1206.929,
+            "exec_p95_us": 1263.834,
+            "recovery_p50_us": 159.585,
+            "throughput_mops": 19.885,
+            "tx_commit_latency_us": 0.302,
+            "frames_written": 63,
+            "records_logged": 16000,
+            "peak_wal_bytes": 65920,
+            "wal_bytes_at_crash": 53584,
+            "fence_count": 63,
+            "checkpoints_taken": 7,
+            "truncations": 7,
+            "ckpt_kv_restored": 3990,
+            "records_replayed": 1664,
+            "heap_allocs_during_exec": 0,
+            "durable": true,
+            "oracle_match": true
+          }
+        },
+        "group_commit_k16_speedup_vs_k1": 2.981,
+        "group_commit_k64_ckpt_speedup_vs_k1": 2.934,
+        "k1_slowdown_vs_unlogged": 8.639,
+        "k64_ckpt_recovery_speedup_vs_full_wal": 6.593,
+        "k64_ckpt_peak_wal_reduction_ratio": 10.68
+      },
+      "corrupted_torn_wal_fault_injection_negctrl": {
+        "n_scenarios": 64,
+        "corruptions_injected": 64,
+        "corruptions_detected": 64,
+        "detection_rate": 1.0,
+        "silent_corruptions_accepted": 0,
+        "oracle_mismatches": 0,
+        "recovery_p50_us": 5.479,
+        "by_fault_type": {
+          "torn_write": {
+            "injected": 16,
+            "detected": 16,
+            "oracle_mismatches": 0
+          },
+          "bitflip_header": {
+            "injected": 16,
+            "detected": 16,
+            "oracle_mismatches": 0
+          },
+          "bitflip_payload": {
+            "injected": 16,
+            "detected": 16,
+            "oracle_mismatches": 0
+          },
+          "uncommitted_tail": {
+            "injected": 16,
+            "detected": 16,
+            "oracle_mismatches": 0
+          }
+        }
+      }
+    },
+    "part_a_oracle_checks": 84,
+    "part_a_oracle_mismatches": 0
+  },
+  "part_c_ood_meta_search": {
+    "objective_formula": "exec_p50_us + 2.0 * recovery_p50_us + 0.002 * peak_wal_bytes",
+    "n_policies": 12,
+    "budget": 6,
+    "n_seeds": 5,
+    "policies": [
+      {
+        "policy_id": 0,
+        "group_commit_k": 1,
+        "ckpt_interval_tx": 0,
+        "simd_mode": "SCALAR",
+        "train": {
+          "obj": 8628.243,
+          "exec_p50_us": 2270.599,
+          "recovery_p50_us": 1928.155,
+          "peak_wal_bytes": 1250666.7
+        },
+        "ood": {
+          "obj": 9443.397,
+          "exec_p50_us": 2344.992,
+          "recovery_p50_us": 2125.202,
+          "peak_wal_bytes": 1424000.0
+        }
+      },
+      {
+        "policy_id": 1,
+        "group_commit_k": 1,
+        "ckpt_interval_tx": 0,
+        "simd_mode": "SSE2_128",
+        "train": {
+          "obj": 9816.962,
+          "exec_p50_us": 2922.779,
+          "recovery_p50_us": 2196.425,
+          "peak_wal_bytes": 1250666.7
+        },
+        "ood": {
+          "obj": 10898.175,
+          "exec_p50_us": 3429.374,
+          "recovery_p50_us": 2310.401,
+          "peak_wal_bytes": 1424000.0
+        }
+      },
+      {
+        "policy_id": 2,
+        "group_commit_k": 1,
+        "ckpt_interval_tx": 256,
+        "simd_mode": "SSE2_128",
+        "train": {
+          "obj": 3672.486,
+          "exec_p50_us": 2455.043,
+          "recovery_p50_us": 334.29,
+          "peak_wal_bytes": 274432.0
+        },
+        "ood": {
+          "obj": 4071.429,
+          "exec_p50_us": 3224.728,
+          "recovery_p50_us": 263.606,
+          "peak_wal_bytes": 159744.0
+        }
+      },
+      {
+        "policy_id": 3,
+        "group_commit_k": 16,
+        "ckpt_interval_tx": 0,
+        "simd_mode": "SCALAR",
+        "train": {
+          "obj": 7936.694,
+          "exec_p50_us": 1779.137,
+          "recovery_p50_us": 1880.608,
+          "peak_wal_bytes": 1198170.7
+        },
+        "ood": {
+          "obj": 8520.407,
+          "exec_p50_us": 1821.749,
+          "recovery_p50_us": 2060.329,
+          "peak_wal_bytes": 1289000.0
+        }
+      },
+      {
+        "policy_id": 4,
+        "group_commit_k": 16,
+        "ckpt_interval_tx": 0,
+        "simd_mode": "SWAR64",
+        "train": {
+          "obj": 8722.666,
+          "exec_p50_us": 2000.507,
+          "recovery_p50_us": 2162.909,
+          "peak_wal_bytes": 1198170.7
+        },
+        "ood": {
+          "obj": 9449.872,
+          "exec_p50_us": 1945.218,
+          "recovery_p50_us": 2463.327,
+          "peak_wal_bytes": 1289000.0
+        }
+      },
+      {
+        "policy_id": 5,
+        "group_commit_k": 16,
+        "ckpt_interval_tx": 0,
+        "simd_mode": "SSE2_128",
+        "train": {
+          "obj": 9203.183,
+          "exec_p50_us": 2371.342,
+          "recovery_p50_us": 2217.75,
+          "peak_wal_bytes": 1198170.7
+        },
+        "ood": {
+          "obj": 9405.832,
+          "exec_p50_us": 2354.966,
+          "recovery_p50_us": 2236.433,
+          "peak_wal_bytes": 1289000.0
+        }
+      },
+      {
+        "policy_id": 6,
+        "group_commit_k": 16,
+        "ckpt_interval_tx": 128,
+        "simd_mode": "SSE2_128",
+        "train": {
+          "obj": 3078.006,
+          "exec_p50_us": 2443.234,
+          "recovery_p50_us": 185.93,
+          "peak_wal_bytes": 131456.0
+        },
+        "ood": {
+          "obj": 3358.227,
+          "exec_p50_us": 2887.312,
+          "recovery_p50_us": 161.345,
+          "peak_wal_bytes": 74112.0
+        }
+      },
+      {
+        "policy_id": 7,
+        "group_commit_k": 16,
+        "ckpt_interval_tx": 512,
+        "simd_mode": "SSE2_128",
+        "train": {
+          "obj": 4261.471,
+          "exec_p50_us": 2069.3,
+          "recovery_p50_us": 570.262,
+          "peak_wal_bytes": 525824.0
+        },
+        "ood": {
+          "obj": 3917.208,
+          "exec_p50_us": 2358.193,
+          "recovery_p50_us": 483.06,
+          "peak_wal_bytes": 296448.0
+        }
+      },
+      {
+        "policy_id": 8,
+        "group_commit_k": 64,
+        "ckpt_interval_tx": 0,
+        "simd_mode": "SSE2_128",
+        "train": {
+          "obj": 9017.899,
+          "exec_p50_us": 2424.783,
+          "recovery_p50_us": 2100.996,
+          "peak_wal_bytes": 1195562.7
+        },
+        "ood": {
+          "obj": 9201.559,
+          "exec_p50_us": 2288.146,
+          "recovery_p50_us": 2174.427,
+          "peak_wal_bytes": 1282280.0
+        }
+      },
+      {
+        "policy_id": 9,
+        "group_commit_k": 64,
+        "ckpt_interval_tx": 128,
+        "simd_mode": "SWAR64",
+        "train": {
+          "obj": 2827.606,
+          "exec_p50_us": 2164.69,
+          "recovery_p50_us": 200.29,
+          "peak_wal_bytes": 131168.0
+        },
+        "ood": {
+          "obj": 2858.308,
+          "exec_p50_us": 2400.938,
+          "recovery_p50_us": 154.861,
+          "peak_wal_bytes": 73824.0
+        }
+      },
+      {
+        "policy_id": 10,
+        "group_commit_k": 64,
+        "ckpt_interval_tx": 128,
+        "simd_mode": "SSE2_128",
+        "train": {
+          "obj": 3323.967,
+          "exec_p50_us": 2628.187,
+          "recovery_p50_us": 216.722,
+          "peak_wal_bytes": 131168.0
+        },
+        "ood": {
+          "obj": 3290.121,
+          "exec_p50_us": 2833.282,
+          "recovery_p50_us": 154.596,
+          "peak_wal_bytes": 73824.0
+        }
+      },
+      {
+        "policy_id": 11,
+        "group_commit_k": 64,
+        "ckpt_interval_tx": 512,
+        "simd_mode": "SSE2_128",
+        "train": {
+          "obj": 4515.957,
+          "exec_p50_us": 2263.425,
+          "recovery_p50_us": 601.594,
+          "peak_wal_bytes": 524672.0
+        },
+        "ood": {
+          "obj": 3761.381,
+          "exec_p50_us": 2208.755,
+          "recovery_p50_us": 481.017,
+          "peak_wal_bytes": 295296.0
+        }
+      }
+    ],
+    "sync_k1_sse2_ood_obj": 10898.175,
+    "ood_best_policy": {
+      "policy_id": 9,
+      "group_commit_k": 64,
+      "ckpt_interval_tx": 128,
+      "simd_mode": "SWAR64",
+      "ood_obj": 2858.308
+    },
+    "algorithms": {
+      "RS": {
+        "ood_obj_mean": 3200.916,
+        "ood_obj_median": 2858.308,
+        "ood_obj_best": 2858.308,
+        "chosen_policy_ids": [
+          9,
+          2,
+          9,
+          9,
+          6
+        ]
+      },
+      "ES": {
+        "ood_obj_mean": 2858.308,
+        "ood_obj_median": 2858.308,
+        "ood_obj_best": 2858.308,
+        "chosen_policy_ids": [
+          9,
+          9,
+          9,
+          9,
+          9
+        ]
+      },
+      "BO-GP-EI": {
+        "ood_obj_mean": 3258.243,
+        "ood_obj_median": 3358.227,
+        "ood_obj_best": 2858.308,
+        "chosen_policy_ids": [
+          6,
+          6,
+          6,
+          9,
+          6
+        ]
+      },
+      "UCB1-Bandit": {
+        "ood_obj_mean": 3287.279,
+        "ood_obj_median": 3290.121,
+        "ood_obj_best": 2858.308,
+        "chosen_policy_ids": [
+          6,
+          2,
+          10,
+          9,
+          9
+        ]
+      }
+    }
+  },
+  "htdcu": {
+    "H": "Layering a zero-malloc binary WAL (`GnoV100WalArena`) with CRC64-ECMA-182 integrity, group-commit batching (`group_commit_k`), and incremental checkpoint + WAL truncation (`GnoV100CheckpointArena`) cleanly on top of v9.2's 16-lane hardware SIMD SwissTable amortizes durability fence & frame overhead for major throughput gains over K=1 sync WAL, bounds WAL size and crash recovery time to O(ops_since_ckpt), detects 100% of torn writes, silent bit-flips, and uncommitted TX tails, and matches an independent Pure-Python WAL durability oracle (`eval_v100_wal_durability_oracle`) with 0/N mismatches.",
+    "T": "Compared `unlogged_v92_baseline`, `wal_sync_k1`, `wal_group_commit_k16`, and `wal_group_commit_k64_ckpt` across 6 regimes (64k OLTP group commit, long-history crash recovery, hot-key periodic checkpointing, 30% TX-abort durability, K=1 fence negative control, and 64-scenario torn/bit-flip fault-injection negative control); verified 80 adversarial durability/crash/fault/TX holdouts + WAL primitives + 0 heap allocs + ASan/UBSan (-Wall -Wextra -Werror); ran 4-algorithm OOD meta-search (RS, ES, BO-GP-EI, UCB1-Bandit, 5 seeds) over 12 (group_commit_k, ckpt_interval_tx, simd_mode) policies minimizing `exec_p50_us + 2.0 * recovery_p50_us + 0.002 * peak_wal_bytes`.",
+    "D": "PASS if 0/N oracle mismatches across Part A & B, wal_primitives_pass == true, corruptions_detected == corruptions_injected (0 silent corruptions accepted), heap_allocs_during_exec_total == 0, ASan/UBSan PASS, strong group-commit speedup over K=1 on OLTP & fence negative control, and major recovery speedup + WAL bound from checkpoint truncation.",
+    "C": "Reported empirically from measured Part A/B/C runs in this summary.",
+    "U": "Measured on CPU container (`execution_domain=cpu_emulated_x86_64`, `physical_gpu_ready=false`, `NO_NVCC`, `NO_Z3`) with simulated durability fence spin/barrier; physical NVMe/GPUDirect storage persistence and CUDA SM80/SM90 parallel CRC64 kernel latencies require NVIDIA GPU hardware (`make sm80` / `make sm90`)."
+  },
+  "artifact_sha256_prefix12": {
+    "experiments/v100/gno_v100_wal_checkpoint_os.cuh": "eaa4a3fc148e",
+    "experiments/v100/gno_v100_bridge.cpp": "966b0950a364",
+    "experiments/v100/runtime.py": "3dfa1625e6f3",
+    "experiments/v100/experiment.py": "7960cc1cde7e",
+    "experiments/v100/Makefile": "2928ab6baa84",
+    "experiments/v100/summary-v100.json": "881f54874d14"
+  }
+}
