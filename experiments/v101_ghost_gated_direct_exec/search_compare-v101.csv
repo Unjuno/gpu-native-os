@@ -1,0 +1,4 @@
+optimizer,budget,five_invariants_held,selected_config,train_mean_vs_v96,train_worst_vs_v96,test_mean_vs_v96,test_worst_vs_v96,streaming_l0c_inserts,streaming_speedup_vs_v100
+random_search,16,0,"[2, 24, 3, 12, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 8]",1.0867,0.9307,1.0961,0.7856,256,0.9976
+evo_cvar_minimax_unconstrained,16,0,"[4, 12, 3, 16, 3, 0, 1, 1, 1, 0, 1, 1, 1, 1, 8]",1.1731,0.9986,1.231,0.9595,128,0.8834
+evo_constrained_cvar_minimax,16,1,"[4, 12, 3, 16, 3, 1, 1, 1, 1, 1, 0, 1, 1, 1, 8]",1.0854,0.9664,1.4241,1.1554,0,1.5251
