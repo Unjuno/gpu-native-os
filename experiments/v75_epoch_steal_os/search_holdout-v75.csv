@@ -1,0 +1,4 @@
+algorithm,budget_evals,trials,mean_train_us,mean_holdout_us,best_cfg_example
+random,10,3,1791.42,4421.93,M3_steal_2t_b16_avx1
+evo_es,10,3,2074.0,3681.89,M3_steal_2t_b64_avx1
+ucb1_bandit,10,3,1786.07,3117.95,M3_steal_2t_b64_avx1
