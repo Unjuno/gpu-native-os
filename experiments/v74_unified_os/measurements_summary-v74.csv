@@ -1,0 +1,16 @@
+profile,stage,samples,p50_us,p95_us,p99_us,speedup,phys_bytes,mem_reduction,host_rt,faults,collapsed_insts,used_avx512
+os_sparse_service,S0_ref_flat_cpu,12,6855.38,8009.45,8271.16,1.0,1048576,1.0,16,0,256,0
+os_sparse_service,S1_plus_sparse_cow,12,6392.61,6718.01,6805.42,1.07,73728,14.22,16,0,256,0
+os_sparse_service,S2_plus_comm_collapse,12,519.48,799.33,1034.99,13.2,73728,14.22,16,0,4,0
+os_sparse_service,S3_plus_autoboot,12,139.61,156.5,160.04,49.11,73728,14.22,1,0,4,0
+os_sparse_service,S4_unified_avx512,12,64.0,78.14,86.77,107.11,73728,14.22,1,0,4,1
+os_fault_storm,S0_ref_flat_cpu,12,7174.03,11770.37,13124.26,1.0,1048576,1.0,16,2,256,0
+os_fault_storm,S1_plus_sparse_cow,12,6577.16,8761.83,9325.42,1.09,73728,14.22,16,2,256,0
+os_fault_storm,S2_plus_comm_collapse,12,417.88,529.8,540.96,17.17,73728,14.22,16,2,4,0
+os_fault_storm,S3_plus_autoboot,12,139.18,148.41,153.2,51.54,73728,14.22,1,2,4,0
+os_fault_storm,S4_unified_avx512,12,64.73,156.56,159.89,110.82,73728,14.22,1,2,4,1
+os_mixed_dense_nl,S0_ref_flat_cpu,12,32477.64,34842.46,35119.98,1.0,1048576,1.0,16,2,256,0
+os_mixed_dense_nl,S1_plus_sparse_cow,12,35223.16,41258.06,44872.09,0.92,270336,3.88,16,2,256,0
+os_mixed_dense_nl,S2_plus_comm_collapse,12,9446.4,13976.99,16783.17,3.44,270336,3.88,16,2,64,0
+os_mixed_dense_nl,S3_plus_autoboot,12,10010.16,11612.51,11634.31,3.24,270336,3.88,1,2,64,0
+os_mixed_dense_nl,S4_unified_avx512,12,3962.87,12711.37,15803.62,8.2,270336,3.88,1,2,64,1
