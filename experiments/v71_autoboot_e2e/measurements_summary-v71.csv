@@ -1,0 +1,10 @@
+scenario,arch,samples,p50_us,p95_us,p99_us,speedup,host_roundtrips,faults_trapped,collapsed_insts,total_ckpt_bytes,ckpt_reduction,used_avx512
+os_steady_service,min_cpu_host_loop,12,1360.78,2856.31,2898.46,1.0,16,0,256,262336,1.0,0
+os_steady_service,min_cpu_collapsed,12,988.03,2716.92,2790.14,1.38,16,0,4,33184,7.91,0
+os_steady_service,gpu_autoboot_persist,12,16.03,27.34,31.43,84.89,1,0,4,33184,7.91,1
+os_fault_storm,min_cpu_host_loop,12,1490.41,1849.62,1855.29,1.0,16,2,256,262336,1.0,0
+os_fault_storm,min_cpu_collapsed,12,914.34,1812.1,1864.32,1.63,16,2,4,32154,8.16,0
+os_fault_storm,gpu_autoboot_persist,12,15.93,20.12,23.36,93.59,1,2,4,32154,8.16,1
+os_mixed_nonlinear,min_cpu_host_loop,12,1733.78,2105.0,2179.97,1.0,16,2,256,262336,1.0,0
+os_mixed_nonlinear,min_cpu_collapsed,12,1362.69,2224.3,2540.04,1.27,16,2,64,32154,8.16,0
+os_mixed_nonlinear,gpu_autoboot_persist,12,34.35,44.17,47.39,50.48,1,2,64,32154,8.16,1
