@@ -1,0 +1,41 @@
+"""v6.7 GNO-HD-ARCH: 9D Multi-ASID Architectural Search, Fused Z/2^64Z Ring Composition & Fault Isolation."""
+
+from .runtime import (
+    CODEC_ADAPTIVE_BEST,
+    CODEC_DELTA_VARINT,
+    CODEC_RAW,
+    CODEC_RLE_ZERO,
+    FAULT_NONE,
+    FAULT_OOB_WRITE_ASID0,
+    FAULT_OOB_WRITE_ASID2,
+    GRAN_FUSED_MAT4,
+    GRAN_SCALAR_SEQ,
+    GRAN_WAVE_2T,
+    LAYOUT_AOS,
+    LAYOUT_SOA_VEC,
+    MUTANT_BAD_FUSED_STEP,
+    MUTANT_BAD_RLE_DECODE,
+    GnoV67Runtime,
+    python_asid_oracle,
+    run_sympy_ring_proofs,
+)
+
+__all__ = [
+    "LAYOUT_AOS",
+    "LAYOUT_SOA_VEC",
+    "GRAN_SCALAR_SEQ",
+    "GRAN_WAVE_2T",
+    "GRAN_FUSED_MAT4",
+    "CODEC_RAW",
+    "CODEC_DELTA_VARINT",
+    "CODEC_RLE_ZERO",
+    "CODEC_ADAPTIVE_BEST",
+    "FAULT_NONE",
+    "FAULT_OOB_WRITE_ASID0",
+    "FAULT_OOB_WRITE_ASID2",
+    "MUTANT_BAD_FUSED_STEP",
+    "MUTANT_BAD_RLE_DECODE",
+    "GnoV67Runtime",
+    "python_asid_oracle",
+    "run_sympy_ring_proofs",
+]
