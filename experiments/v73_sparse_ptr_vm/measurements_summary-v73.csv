@@ -1,0 +1,9 @@
+regime,vm_mode,samples,p50_us,p95_us,p99_us,speedup,phys_bytes,mem_reduction,cow_copies
+sparse_1.56pct_16pg,dense_flat,12,30.86,46.11,47.18,1.0,1048576,1.0,0
+sparse_1.56pct_16pg,sparse_cow_ptr,12,1.37,6.54,11.34,22.58,24576,42.67,16
+sparse_6.25pct_64pg,dense_flat,12,31.56,37.51,40.21,1.0,1048576,1.0,0
+sparse_6.25pct_64pg,sparse_cow_ptr,12,3.42,3.81,3.94,9.22,73728,14.22,64
+medium_25.0pct_256pg,dense_flat,12,32.6,41.76,50.53,1.0,1048576,1.0,0
+medium_25.0pct_256pg,sparse_cow_ptr,12,10.11,10.96,11.09,3.22,270336,3.88,256
+dense_100.0pct_1024pg,dense_flat,12,35.11,43.73,48.38,1.0,1048576,1.0,0
+dense_100.0pct_1024pg,sparse_cow_ptr,12,33.22,47.2,48.48,1.06,1056768,0.99,1024
