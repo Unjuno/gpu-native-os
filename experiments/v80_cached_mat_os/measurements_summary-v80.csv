@@ -1,0 +1,17 @@
+workload,split,mode,samples,median_plan_us,median_exec_us,median_total_us,cold_plans_compiled,steady_plans_compiled,ckpt_bytes_total,nnz_exec_total,heap_allocs,faults_rolled_back,used_avx512,oracle_match,state_hash_hex,speedup_vs_m0,speedup_vs_m1
+os_sparse_16t_clean,train,M0_ref_dense_16t,16,0.0,11262.001,11262.001,0,0,524288,131072,0,0,0,True,62988599c4492199,1.0,0.03
+os_sparse_16t_clean,train,M1_v79_replan_16t,16,268.875,21.106,289.604,16,16,65600,704,0,0,1,True,62988599c4492199,38.89,1.0
+os_sparse_16t_clean,train,M2_v80_cached_plan_16t,16,8.69,20.085,28.771,1,0,65600,704,0,0,1,True,62988599c4492199,391.44,10.07
+os_sparse_16t_clean,train,M3_v80_power_skip_16t,16,8.704,10.468,19.167,1,0,0,44,0,0,1,True,62988599c4492199,587.57,15.11
+os_sparse_16t_faults,train,M0_ref_dense_16t,16,0.0,5181.773,5181.773,0,0,524288,131072,0,8,0,True,a87c2745fa25b13b,1.0,0.06
+os_sparse_16t_faults,train,M1_v79_replan_16t,16,265.397,20.98,286.018,16,16,65600,704,0,8,1,True,a87c2745fa25b13b,18.12,1.0
+os_sparse_16t_faults,train,M2_v80_cached_plan_16t,16,8.705,20.159,28.878,1,0,65600,704,0,8,1,True,a87c2745fa25b13b,179.44,9.9
+os_sparse_16t_faults,train,M3_v80_power_skip_16t,16,8.693,23.333,32.103,1,0,8200,220,0,8,1,True,a87c2745fa25b13b,161.41,8.91
+os_dense_16t_faults,train,M0_ref_dense_16t,16,0.0,11339.447,11339.447,0,0,524288,131072,0,8,0,True,4cfe1121a58fda25,1.0,0.14
+os_dense_16t_faults,train,M1_v79_replan_16t,16,682.462,271.488,1625.24,16,16,524352,16384,0,8,1,True,4cfe1121a58fda25,6.98,1.0
+os_dense_16t_faults,train,M2_v80_cached_plan_16t,16,8.715,270.392,279.091,1,0,524352,16384,0,8,1,True,4cfe1121a58fda25,40.63,5.82
+os_dense_16t_faults,train,M3_v80_power_skip_16t,16,8.71,138.371,147.088,1,0,65544,5120,0,8,1,True,4cfe1121a58fda25,77.09,11.05
+holdout_fillin_16t_faults,unseen_holdout,M0_ref_dense_16t,16,0.0,11288.917,11288.917,0,0,524288,131072,0,12,0,True,81c893ed72218225,1.0,0.05
+holdout_fillin_16t_faults,unseen_holdout,M1_v79_replan_16t,16,339.97,211.169,551.212,16,16,524352,8192,0,12,1,True,81c893ed72218225,20.48,1.0
+holdout_fillin_16t_faults,unseen_holdout,M2_v80_cached_plan_16t,16,8.715,205.96,214.829,1,0,524352,8192,0,12,1,True,81c893ed72218225,52.55,2.57
+holdout_fillin_16t_faults,unseen_holdout,M3_v80_power_skip_16t,16,8.714,166.286,175.059,1,0,98316,5632,0,12,1,True,81c893ed72218225,64.49,3.15
