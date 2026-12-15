@@ -1,0 +1,54 @@
+# Ready-to-apply replacement for .github/workflows/tests.yml
+# (GitHub App integrations without `workflows` scope cannot modify .github/workflows/* directly.)
+name: Functional regression tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-functional-shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OMP_WAIT_POLICY: "PASSIVE"
+      GOMP_SPINCOUNT: "0"
+      PYTHONOPTIMIZE: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Record runner environment
+        run: |
+          uname -a
+          gcc --version | head -n 1
+          python --version
+          lscpu | grep -E "Model name|CPU\(s\)|Flags" || true
+      - run: python -m pip install -r requirements.txt
+      - name: Run regression shard ${{ matrix.shard }}/4
+        run: python scripts/run_ci_shard.py --shard-index ${{ matrix.shard }} --shard-total 4
+
+  cpu-functional:
+    needs: [cpu-functional-shard]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Verify all regression shards passed
+        run: |
+          if [ "${{ needs.cpu-functional-shard.result }}" != "success" ]; then
+            echo "One or more regression shards failed: ${{ needs.cpu-functional-shard.result }}"
+            exit 1
+          fi
+          echo "All 4 CPU functional regression shards passed."
