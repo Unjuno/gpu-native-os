@@ -1,0 +1,13 @@
+regime,architecture,is_measured_gpu,physical_gpu_ready,bursts_total,bursts_repaired,rollbacks,scrubs,meta_bytes,meta_pct,total_hbm_MB,traffic_xS,h100_80pct_us,h100_peak_us,b200_80pct_us,b200_peak_us
+clean_steady_1GB,poly1305_full_state_reauth,0,0,0,0,0,8,2097152,0.1953,65664.0,64.125,25691.68,20553.34,10758.39,8606.71
+clean_steady_1GB,v99_aosoa_single_ecc_rollback,0,0,0,0,0,8,3153920,0.2937,10520.06,10.2735,4116.08,3292.86,1723.61,1378.89
+clean_steady_1GB,v100_aosoa_2d_peel_adaptive_rollback,0,0,0,0,0,8,3153920,0.2937,10520.06,10.2735,4116.08,3292.86,1723.61,1378.89
+clean_steady_1GB,v101_aosoa_3d_diag_peel_adaptive_rollback,0,0,0,0,0,8,3162112,0.2945,10520.12,10.2736,4116.1,3292.88,1723.62,1378.89
+clean_steady_1GB,v102_aosoa_4d_antidiag_gf2_adaptive_S8_S1,0,0,0,0,0,8,3170304,0.2953,10520.19,10.2736,4116.13,3292.9,1723.63,1378.9
+clean_steady_1GB,v103_aosoa_5d_gf256_rs_regcarry_adaptive_S8_S1,0,0,0,0,0,8,3178496,0.296,10520.25,10.2737,4116.15,3292.92,1723.64,1378.91
+mixed_5d_octagon_burst_1GB,poly1305_full_state_reauth,0,0,10,0,10,64,2097152,0.1953,86144.0,84.125,33704.68,26963.74,14113.83,11291.07
+mixed_5d_octagon_burst_1GB,v99_aosoa_single_ecc_rollback,0,0,10,0,10,19,3153920,0.2937,42297.15,41.3058,16549.17,13239.34,6929.96,5543.97
+mixed_5d_octagon_burst_1GB,v100_aosoa_2d_peel_adaptive_rollback,0,0,10,2,8,19,3153920,0.2937,38201.27,37.3059,14946.62,11957.3,6258.9,5007.12
+mixed_5d_octagon_burst_1GB,v101_aosoa_3d_diag_peel_adaptive_rollback,0,0,10,4,6,19,3162112,0.2945,34105.55,33.3062,13344.13,10675.3,5587.85,4470.28
+mixed_5d_octagon_burst_1GB,v102_aosoa_4d_antidiag_gf2_adaptive_S8_S1,0,0,10,6,4,19,3170304,0.2953,30009.82,29.3065,11741.63,9393.31,4916.81,3933.45
+mixed_5d_octagon_burst_1GB,v103_aosoa_5d_gf256_rs_regcarry_adaptive_S8_S1,0,0,10,10,0,19,3178496,0.296,21818.22,21.3069,8536.59,6829.27,3574.7,2859.76
