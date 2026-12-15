@@ -1,0 +1,11 @@
+gpu,hbm_bw_tb_s,hbm_eff,state_mb,epochs,scheme,meta_overhead_pct,bursts_total,bursts_repaired,rollbacks,total_traffic_mb,traffic_xS,projected_us,is_measured_gpu,physical_gpu_ready
+H100_SXM5,3.35,0.8,1024.0,64,v99_v102_4d_gf2_adaptive,7.03125,8,0,8,36624.0,35.7656,13665.67,0,0
+H100_SXM5,3.35,0.8,1024.0,64,v103_5d_rcol_adaptive,8.59375,8,0,8,36912.0,36.0469,13773.13,0,0
+H100_SXM5,3.35,0.8,1024.0,64,v104_6d_geom_rs_adaptive,9.375,8,0,8,37056.0,36.1875,13826.87,0,0
+H100_SXM5,3.35,0.8,1024.0,64,v105_6d_nongeom_rs_adaptive,9.375,8,8,0,20672.0,20.1875,7713.43,0,0
+H100_SXM5,3.35,0.8,1024.0,64,poly1305_full_rehash,0.0,8,0,8,82432.0,80.5,30758.21,0,0
+B200_SXM,8.0,0.8,1024.0,64,v99_v102_4d_gf2_adaptive,7.03125,8,0,8,36624.0,35.7656,5722.5,0,0
+B200_SXM,8.0,0.8,1024.0,64,v103_5d_rcol_adaptive,8.59375,8,0,8,36912.0,36.0469,5767.5,0,0
+B200_SXM,8.0,0.8,1024.0,64,v104_6d_geom_rs_adaptive,9.375,8,0,8,37056.0,36.1875,5790.0,0,0
+B200_SXM,8.0,0.8,1024.0,64,v105_6d_nongeom_rs_adaptive,9.375,8,8,0,20672.0,20.1875,3230.0,0,0
+B200_SXM,8.0,0.8,1024.0,64,poly1305_full_rehash,0.0,8,0,8,82432.0,80.5,12880.0,0,0
