@@ -20,7 +20,7 @@ Using deterministic evolutionary swap search (`seed=10401`, 2 swaps from the non
 1. **6th-Axis Non-Geometric Col-RS (`rs_col_q[K_live]`)**: Maintained in register-resident AVX-512 GFNI (`_mm512_gf2p8mul_epi8`, `ecol_q_ptr`, `v_beta_rb`) alongside the `v10.3` Register-Carry Skew pipeline.
 2. **Step 4d ($O(1)$ Degree-2 Col-RS Vandermonde Peeling)**: Peels any column with exactly 2 remaining corrupted rows in $O(1)$ using the non-geometric bijection inverse table.
 3. **Step 5b (Unified 6-Axis 8-Byte-Parallel $\mathrm{GF}(2^8)$ Gauss-Jordan)**: Solves dense residual cores up to `MAX_GF2_VARS = 28`, `MAX_GF2_EQ = 256` across all 6 parity axes simultaneously.
-4. **Controlled Tier 10 Geometric 6D RS Ablation**: Included in the same C binary (`tier=10`, identical metadata and SIMD instruction count, substituting geometric $\beta(r) = 0\mathrm{x}05^r$) to isolate the causal effect of the non-geometric bijection.
+4. **Controlled Tier 10 Geometric 6D RS Ablation**: Included in the same C binary (`tier=10`, identical metadata and SIMD instruction count, substituting geometric $\beta(r) = 0\mathrm{x}03^r$) to isolate the causal effect of the non-geometric bijection.
 
 ---
 
@@ -61,8 +61,8 @@ Using deterministic evolutionary swap search (`seed=10401`, 2 swaps from the non
 | Mode 15 | `8w 4D octagon` | `8/8` | `8/8` | **`8/8`** | $O(1)$ `rsR=1` |
 | Mode 16 | `15w 5D 2-core` | `15/15` | `15/15` | **`15/15`** | `gf256=1` |
 | **Mode 17** | **`21w 5x5 hollow4`** | `0/21` | **`0/21`** | **`21/21`** | `gf256=1` |
-| Mode 18 | `20w 5x4` | `0/20` | `20/20` | **`20/20`** | $O(1)$ `rsR=3` |
-| Mode 19 | `24w 6x4` | `0/24` | `24/24` | **`24/24`** | $O(1)$ `rsR=4` |
+| Mode 18 | `20w 5x4` | `20/20` | `20/20` | **`20/20`** | $O(1)$ `rsR=3` |
+| Mode 19 | `24w 6x4` | `24/24` | `24/24` | **`24/24`** | $O(1)$ `rsR=4` |
 | **Mode 20** | **`24w 5x5-1 intra-tile`** | `0/24` | **`0/24`** | **`24/24`** | `gf256=1` |
 | **Mode 21** | **`25w SOLID 5x5 (200 B)`** | `0/25` | **`0/25`** | **`25/25`** | `gf256=1` |
 | Mode 22 | `30w 6x5 boundary` | `0/30` | `0/30` | **`0/30`** (`silent=0`) | Strict reject |
