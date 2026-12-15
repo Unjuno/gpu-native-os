@@ -1,0 +1,11 @@
+is_measured_gpu,physical_gpu_ready,scenario,architecture,state_bytes,ecc_meta_bytes,meta_pct,bursts_total,bursts_repaired,rollbacks,total_hbm_mb,traffic_amp_xS,h100_analytical_us,b200_analytical_us
+0,0,clean_steady,Poly1305_full_rehash,1073741824,2097152,0.1953,0,0,0,68610.0,67.002,26844.33,11241.06
+0,0,clean_steady,v10.2_4d_antidiag_gf2,1073741824,3170304,0.2953,0,0,0,11931.21,11.6516,4668.2,1954.81
+0,0,clean_steady,v10.3_5d_row_rs_carry,1073741824,4218880,0.3929,0,0,0,12068.21,11.7854,4721.8,1977.26
+0,0,clean_steady,v10.4_6d_geom_ablation,1073741824,4227072,0.3937,0,0,0,12069.28,11.7864,4722.22,1977.43
+0,0,clean_steady,v10.4_6d_nongeom_rs_carry,1073741824,4227072,0.3937,0,0,0,12069.28,11.7864,4722.22,1977.43
+0,0,mixed_6d_solid5x5_burst,Poly1305_full_rehash,1073741824,2097152,0.1953,8,0,8,84994.0,83.002,33254.73,13925.42
+0,0,mixed_6d_solid5x5_burst,v10.2_4d_antidiag_gf2,1073741824,3170304,0.2953,8,0,8,40639.49,39.687,15900.6,6658.37
+0,0,mixed_6d_solid5x5_burst,v10.3_5d_row_rs_carry,1073741824,4218880,0.3929,8,2,6,36692.49,35.8325,14356.29,6011.7
+0,0,mixed_6d_solid5x5_burst,v10.4_6d_geom_ablation,1073741824,4227072,0.3937,8,2,6,36693.66,35.8336,14356.75,6011.89
+0,0,mixed_6d_solid5x5_burst,v10.4_6d_nongeom_rs_carry,1073741824,4227072,0.3937,8,8,0,23377.62,22.8297,9146.72,3830.19
