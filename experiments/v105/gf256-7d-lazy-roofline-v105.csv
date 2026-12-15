@@ -1,0 +1,7 @@
+model,state_mb,meta_bytes,meta_pct,bursts_repaired,rollbacks,total_hbm_mb,h100_proj_us,b200_proj_us,slowdown_vs_v105_eager,is_measured_gpu,physical_gpu_ready
+poly1305_full_state_reauth,1024.0,0,0.0,0,12,90112.0,35257.19,14763.95,3.9911,0,0
+v102_aosoa_4d_antidiag_gf2_adaptive_S8_S1,1024.0,884736,0.0824,0,12,47142.56,18444.98,7723.84,2.088,0,0
+v103_aosoa_5d_geom_rs_adaptive_S8_S1,1024.0,1146880,0.1068,2,10,43052.06,16844.54,7053.65,1.9068,0,0
+v104_aosoa_6d_nongeom_rs_adaptive_S8_S1,1024.0,1179648,0.1099,6,6,34860.75,13639.61,5711.59,1.544,0,0
+v105_aosoa_7d_nongeom_eager_adaptive_S8_S1,1024.0,1441792,0.1343,12,0,22578.25,8833.96,3699.22,1.0,0,0
+v105_aosoa_7d_lazy_nongeom_adaptive_S8_S1,1024.0,1441792,0.1343,12,0,30766.31,12037.62,5040.75,1.3627,0,0
